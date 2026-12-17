@@ -69,7 +69,9 @@ for (const channel of ["web", "bilibili", "douyin"]) {
       await expect(page.locator(".game > :nth-child(2)")).toBeVisible();
       if (channel !== "web")
         await expect(
-          page.locator("textarea,input[type=file],input[type=text]"),
+          page.locator(
+            "textarea,input[type=file],input[type=text]:not([aria-label=角色名])",
+          ),
         ).toHaveCount(0);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),

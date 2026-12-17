@@ -57,7 +57,11 @@ test("Wife daily result, favorites and shared offline gallery", async ({
   await expect(canvas).toHaveAttribute("width", "8");
   await expect(page.getByText("提示", { exact: true })).toBeEnabled();
   await click("查看候选");
-  await expect(page.locator(".choices button")).toHaveCount(4);
+  await expect(page.locator(".choices span")).toHaveCount(4);
+  await page.locator(".choices span").first().click();
+  await expect(page.getByLabel("角色名")).toHaveValue("");
+  await expect(page.getByText("提交", { exact: true })).toBeDisabled();
+  await expect(page.locator(".choices button")).toHaveCount(0);
   await page.goto("/web/#dailywife");
   await click("抽今日角色");
   await expect(caption).toHaveText(today);

@@ -1,0 +1,137 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  font:
+    16px/1.45 system-ui,
+    "Microsoft YaHei",
+    sans-serif;
+  --accent: #c12c60;
+  --wash: #fff0f5;
+  color: #372b48;
+  background: #fff5f8;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  align-items: center;
+  padding: max(8px, env(safe-area-inset-top)) 12px
+    max(10px, env(safe-area-inset-bottom));
+  background: linear-gradient(155deg, #fff2ec, #fff7fa 50%, #eeeaff);
+}
+main {
+  margin: auto;
+  width: min(100%, 860px);
+  min-width: 0;
+  background: #ffffffeb;
+  border-radius: 26px;
+  padding: clamp(12px, 3vw, 28px);
+  box-shadow: 0 15px 60px #98597618;
+}
+header,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+header {
+  color: var(--accent);
+  font-size: clamp(18px, 4vw, 25px);
+  font-weight: 750;
+}
+header small {
+  color: #74667d;
+  font-size: 13px;
+}
+.game {
+  text-align: center;
+}
+.game > .row {
+  margin: 14px auto;
+  max-width: 450px;
+}
+.game > .row button {
+  flex: 1;
+}
+button,
+input {
+  border: 1px solid #f1d5df;
+  color: inherit;
+  background: white;
+  font: inherit;
+  border-radius: 12px;
+  padding: 11px 14px;
+  min-width: 0;
+}
+button {
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 15px;
+}
+button.on,
+button:hover:not(:disabled) {
+  background: #ffdee9;
+  color: var(--accent);
+}
+button.btn {
+  background: #d83c70;
+  color: white;
+  border-color: transparent;
+}
+button:disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+button:focus-visible,
+input:focus {
+  outline: 2px solid #c53870;
+  outline-offset: 1px;
+}
+input {
+  scroll-margin-block: 80px;
+}
+.stats {
+  color: #6c627b;
+  font-size: 14px;
+}
+.hint {
+  font-size: 14px;
+}
+@media (max-height: 580px), (max-width: 399px) {
+  body {
+    padding-inline: 6px;
+  }
+  main {
+    padding: 8px;
+    border-radius: 16px;
+  }
+  button {
+    padding: 8px 5px;
+    font-size: 14px;
+  }
+  .game > .row {
+    margin: 5px auto;
+  }
+}
+@media (max-height: 380px) {
+  body {
+    padding-block: 2px;
+  }
+  main {
+    padding-block: 4px;
+  }
+  header {
+    font-size: 16px;
+  }
+  button {
+    padding: 5px;
+    min-height: 32px;
+  }
+}
+@media (max-height: 355px) and (max-width: 679px) {
+  header {
+    display: none;
+  }
+}

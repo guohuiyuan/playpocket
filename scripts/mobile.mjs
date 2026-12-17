@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve, relative } from "node:path";
 import { build } from "esbuild";
-import { createServer } from "vite";
+import { createServer, build as viteBuild } from "vite";
 import { h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { execFileSync } from "node:child_process";
@@ -56,11 +56,14 @@ const symbols = {
   sleep: "☾",
 };
 // Preserve the other already submitted archives when revising one Bilibili Toy.
-const revise = process.env.POCKET_REVISE_BILI;
+const biliOnly = process.env.POCKET_REVISE_BILI;
+const revise = biliOnly || process.env.POCKET_REVISE_GAME;
 if (revise && !Object.hasOwn(sets, revise)) throw Error("Unknown Toy");
 const results = revise
   ? (await read(output + "/manifest.json")).filter(
-      (r) => r.name !== "bilibili/" + revise + ".zip",
+      (r) =>
+        !r.name.endsWith("/" + revise + ".zip") ||
+        (biliOnly && !r.name.startsWith("bilibili/")),
     )
   : [];
 const excluded = new Set(["wives/[宝可梦]沙奈朵.jpeg"]);
@@ -127,7 +130,26 @@ try {
     if (revise && revise !== id) continue;
     const main = id === "main";
     const kit = "dist/mobile-media/" + id;
-    const media = await read(kit + "/map.json");
+    const sources = new Map();
+    let media;
+    if (id === "guess") {
+      // Draw the mosaic at runtime and reuse the same full illustration for the reveal.
+      media = {};
+      for (const lib of ["wife", "genshin"]) {
+        const root = "dist/mobile-media/" + lib;
+        for (const [key, asset] of Object.entries(
+          await read(root + "/map.json"),
+        )) {
+          if (lib === "genshin" && !/^Genshin\/(four|five)\//.test(key))
+            continue;
+          if (!/^media\/\d+\.(jpg|png)$/.test(asset)) throw Error("Bad image");
+          const file =
+            "media/" + sources.size + asset.slice(asset.lastIndexOf("."));
+          sources.set(file, join(root, asset));
+          media[key] = file;
+        }
+      }
+    } else media = await read(kit + "/map.json");
     const count = Object.keys(media).length;
     const expected = {
       main: 80,
@@ -144,7 +166,7 @@ try {
     for (const val of Object.values(media)) {
       const p = val.path || val;
       if (!/^media\/\d+\.(jpg|png)$/.test(p)) throw Error("Invalid media path");
-      await copyFile(join(kit, p), join(src, p));
+      await copyFile(sources.get(p) ?? join(kit, p), join(src, p));
     }
     for (const f of ["LICENSE.txt", "THIRD_PARTY_NOTICES.txt"])
       await copyFile("dist/web/" + f, join(src, f));
@@ -222,8 +244,47 @@ try {
     for (const platform of main
       ? ["douyin-canvas"]
       : ["bilibili", "douyin-canvas"]) {
-      if (revise && platform !== "bilibili") continue;
+      if (biliOnly && platform !== "bilibili") continue;
       const dir = src;
+      if (id === "guess" && platform === "bilibili") {
+        // Use the website's native IME-enabled form. Keep this build separate from Canvas.
+        const target = join(temp, "bili-guess");
+        await viteBuild({
+          mode: "bilibili",
+          define: { "process.env.NODE_ENV": JSON.stringify("production") },
+          publicDir: false,
+          logLevel: "error",
+          build: {
+            outDir: target,
+            emptyOutDir: false,
+            lib: {
+              entry: resolve("canvas/guess.js"),
+              name: "Guess",
+              formats: ["iife"],
+              fileName: () => "guess.js",
+              cssFileName: "guess",
+            },
+            rollupOptions: { output: { inlineDynamicImports: true } },
+          },
+        });
+        await cp(src, target, { recursive: true });
+        const included = Object.fromEntries(
+          Object.entries(media).filter(([key]) => !excluded.has(key)),
+        );
+        const encoded = JSON.stringify(included).replaceAll("<", "\\u003c");
+        await writeFile(
+          join(target, "index.html"),
+          `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>看图猜角色</title><link rel="stylesheet" href="./guess.css"></head><body><main><header>✿ 看图猜角色<small>PlayPocket</small></header><div id="quiz" class="game"></div></main><script>globalThis.pocketImages=${encoded}</script><script src="./guess.js"></script></body></html>`,
+        );
+        await packZip(
+          target,
+          id,
+          platform,
+          Object.keys(included).length,
+          new Set([...excluded].map((k) => media[k])),
+        );
+        continue;
+      }
       const filterGallery = id === "wife" && platform === "bilibili";
       const allowed = Object.fromEntries(
         Object.entries(media).filter(

@@ -46,16 +46,11 @@ async function pack(id, jobs, quality = 79, max = 760) {
         job = jobs[i];
       const raw = await (job.source || z).read(job.name || job.key);
       let pic = sharp(raw, { failOn: "error" });
-      const { width: w, height: h, pages, delay } = await pic.metadata();
+      const { pages, delay } = await pic.metadata();
       let frames = 1,
         columns = 1,
         period = 0;
-      if (job.mosaic)
-        pic = pic.resize(24, 24, { fit: "cover", position: "north" });
-      else if (job.face) {
-        const top = Math.max(0, Math.round(0.39 * h - w / 2));
-        pic = pic.extract({ top, left: 0, width: w, height: w }).resize(24, 24);
-      } else if (pages > 1 && raw.subarray(0, 3).toString() === "GIF") {
+      if (pages > 1 && raw.subarray(0, 3).toString() === "GIF") {
         // Keep motion on hosts without animated image decoding. A bounded atlas fits mobile GPUs.
         frames = Math.min(pages, 16);
         columns = Math.ceil(Math.sqrt(frames));
@@ -89,14 +84,12 @@ async function pack(id, jobs, quality = 79, max = 760) {
           },
         }).composite(composite);
       } else
-        pic = pic
-          .rotate()
-          .resize({
-            width: job.size || max,
-            height: job.size || max,
-            fit: "inside",
-            withoutEnlargement: true,
-          });
+        pic = pic.rotate().resize({
+          width: job.size || max,
+          height: job.size || max,
+          fit: "inside",
+          withoutEnlargement: true,
+        });
       const path = "media/" + i + (job.png ? ".png" : ".jpg");
       const buf = await (
         job.png
@@ -146,12 +139,6 @@ const wife = (await json("wives")).map((name) => ({
   source: gallery,
 }));
 await pack("wife", wife, 84, 960);
-await pack("guess", [
-  ...wife.map((j) => ({ ...j, mosaic: true, png: true })),
-  ...wishes
-    .filter((n) => /^Genshin\/(four|five)\//.test(n))
-    .map((key) => ({ key, source: rawWish, face: true, png: true })),
-]);
 await pack(
   "genshin",
   wishes.map((key) => ({ key, source: rawWish, png: true, size: 860 })),

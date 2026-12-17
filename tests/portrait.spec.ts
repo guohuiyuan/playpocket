@@ -24,11 +24,15 @@ for (const channel of ["bilibili", "douyin"]) {
         src.url().endsWith("/" + x.no + ".jpg"),
       )!.sakusya;
       const canvas = page.locator(".crop canvas");
-      const choices = page.locator(".choices button");
+      const choices = page.locator(
+        channel === "douyin" ? ".choices button" : ".choices span",
+      );
       await expect(canvas).toBeVisible();
       await expect(canvas).toHaveAttribute("width", "8");
       await expect(choices).toHaveCount(0);
-      await expect(page.locator(".game img,.game input")).toHaveCount(0);
+      await expect(page.locator(".game input")).toHaveCount(
+        channel === "douyin" ? 0 : 1,
+      );
       await page.getByText("查看候选", { exact: true }).click();
       await expect(choices).toHaveCount(4);
       await expect(choices.last()).toBeInViewport({ ratio: 1 });
@@ -36,22 +40,42 @@ for (const channel of ["bilibili", "douyin"]) {
         hasNotText: new RegExp("^" + answer + "$"),
       });
       await expect(bad).toHaveCount(3);
-      await bad.first().click();
-      await expect(bad.first()).toBeDisabled();
+      async function attempt(i: number) {
+        if (channel === "douyin") return bad.nth(i).click();
+        const input = page.getByLabel("角色名");
+        await input.fill((await bad.nth(i).innerText()).trim());
+        await input.press("Enter");
+      }
+      if (channel === "bilibili") {
+        await choices.first().click();
+        await expect(page.getByLabel("角色名")).toHaveValue("");
+        await expect(page.getByText("提交", { exact: true })).toBeDisabled();
+      }
+      await attempt(0);
+      if (channel === "douyin") await expect(bad.first()).toBeDisabled();
       await expect(canvas).toHaveAttribute("width", "12");
       await page.getByText("提示", { exact: true }).click();
       await expect(canvas).toHaveAttribute("width", "16");
-      await bad.nth(1).click();
+      await attempt(1);
       await expect(canvas).toHaveAttribute("width", "24");
       await expect(page.getByText("已达上限", { exact: true })).toBeDisabled();
       const pixels = () =>
         canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
       const finalPixels = await pixels();
-      await bad.last().click();
+      await attempt(2);
       await expect(page.getByRole("status")).toContainText(
         "机会用完了 · " + answer,
       );
       expect(await pixels()).toBe(finalPixels);
+      await expect(canvas).toBeHidden();
+      const reveal = page.locator(".crop img");
+      await expect(reveal).toBeVisible();
+      expect(
+        await reveal.evaluate(async (e: HTMLImageElement) => {
+          await e.decode();
+          return e.naturalWidth;
+        }),
+      ).toBeGreaterThan(24);
       await expect(choices).toHaveCount(0);
       await page.getByText("下一题", { exact: true }).click();
       await expect(canvas).toBeVisible();
@@ -61,7 +85,7 @@ for (const channel of ["bilibili", "douyin"]) {
     },
   );
 }
-test("web pixel quiz keeps its mosaic after time runs out", async ({
+test("web pixel quiz reveals the artwork after time runs out", async ({
   page,
 }) => {
   await page.clock.install();
@@ -74,6 +98,8 @@ test("web pixel quiz keeps its mosaic after time runs out", async ({
   await expect(canvas).toHaveAttribute("width", "12");
   await page.clock.fastForward(121000);
   await expect(page.getByRole("status")).toContainText("时间到");
+  await expect(canvas).toBeHidden();
+  await expect(page.locator(".crop img")).toBeVisible();
   await expect(canvas).toHaveAttribute("width", "12");
   await expect(page.locator(".choices button")).toHaveCount(0);
 });

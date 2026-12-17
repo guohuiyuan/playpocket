@@ -310,7 +310,7 @@ function home() {
     (x) =>
       (!favs || saved.likes?.includes(x.id)) && (!group || x.group === group),
   );
-  const short = h < 550,
+  const short = h - top - bottom < 550,
     hero = short ? 68 : 110;
   box(14, y, 332, hero, "#f9cdda", 17);
   ctx.save();
@@ -367,7 +367,7 @@ function home() {
   );
   const rows = Math.max(
     1,
-    Math.min(4, Math.floor((h - top - bottom - y - 57) / (short ? 59 : 82))),
+    Math.min(4, Math.floor((h - bottom - y - offset - 57) / (short ? 59 : 82))),
   );
   const count = rows * 3,
     pages = Math.max(1, Math.ceil(a.length / count));
@@ -394,9 +394,9 @@ function home() {
 function draw() {
   clearTimeout(timer);
   pace = Infinity;
-  if (host) {
+  {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#fff5f7";
+    ctx.fillStyle = left > 1 ? "#f5eef5" : "#fff5f7";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
   ctx.setTransform(scale, 0, 0, scale, (left * scale) / cssScale, 0);
@@ -570,8 +570,10 @@ function resize() {
     height = window.innerHeight;
   if (!width || !height) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
+  const pixelWidth = Math.round(width * dpr),
+    pixelHeight = Math.round(height * dpr);
+  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
   // Keep the right rail of host controls outside the playable region.
   left = Math.max(0, bounds?.left ?? bounds?.x ?? 0);
   let right = Math.min(width, bounds?.right ?? left + (bounds?.width ?? width));
@@ -587,7 +589,18 @@ function resize() {
     left = 0;
     right = width;
   }
-  cssScale = (right - left) / w;
+  // Constrain the stage by both axes. Full-width scaling crops the controls on laptops.
+  const availableHeight = Math.max(
+    1,
+    (bounds?.bottom ?? height) - (bounds?.top ?? 0),
+  );
+  const preferred = Math.max(
+    Math.min(360, availableHeight * 1.12),
+    availableHeight * 0.64,
+  );
+  const stage = Math.min(right - left, 576, preferred);
+  left += (right - left - stage) / 2;
+  cssScale = stage / w;
   scale = (canvas.width / width) * cssScale;
   h = canvas.height / scale;
   top = Math.max(0, (bounds?.top ?? bounds?.y ?? 0) / cssScale);
@@ -600,7 +613,60 @@ function resize() {
   if (host && scene === "feed") bottom = Math.max(bottom, 96);
   request();
 }
+let drag = null;
+if (__BILI__) {
+  const scrollByPixels = (pixels) => {
+    const next = Math.max(0, Math.min(limit, offset + pixels / cssScale));
+    if (next === offset) return false;
+    offset = next;
+    request();
+    return true;
+  };
+  canvas.addEventListener(
+    "wheel",
+    (ev) => {
+      if (
+        !ev.ctrlKey &&
+        scrollByPixels(
+          ev.deltaY *
+            (ev.deltaMode === 1
+              ? 16
+              : ev.deltaMode === 2
+                ? window.innerHeight
+                : 1),
+        )
+      )
+        ev.preventDefault();
+    },
+    { passive: false },
+  );
+  canvas.addEventListener("pointerdown", (ev) => {
+    if (!ev.isPrimary || ev.button !== 0) return;
+    drag = { id: ev.pointerId, y: ev.clientY, moved: false };
+    canvas.setPointerCapture?.(ev.pointerId);
+  });
+  canvas.addEventListener("pointermove", (ev) => {
+    if (!drag || ev.pointerId !== drag.id || !limit) return;
+    const delta = drag.y - ev.clientY;
+    if (!drag.moved && Math.abs(delta) < 7) return;
+    drag.moved = true;
+    drag.y = ev.clientY;
+    scrollByPixels(delta);
+  });
+  canvas.addEventListener("pointercancel", () => {
+    drag = null;
+  });
+  window.visualViewport?.addEventListener("resize", resize);
+  if (typeof ResizeObserver !== "undefined")
+    new ResizeObserver(resize).observe(document.documentElement);
+}
 canvas.addEventListener("pointerup", (ev) => {
+  if (__BILI__ && drag) {
+    if (ev.pointerId !== drag.id) return;
+    const moved = drag.moved;
+    drag = null;
+    if (moved) return;
+  }
   const x = (ev.clientX - left) / cssScale,
     t = ev.clientY / cssScale;
   const b = buttons.find(

@@ -479,8 +479,15 @@ function portraits(u) {
   const sec = s.start ? Math.ceil(120 - (Date.now() - s.start) / 1000) : 120;
   if (!s.result && sec <= 0) finish("时间到");
   if (!s.result) u.animate(500);
+  if (s.result) {
+    u.photo(s.q[0], Math.max(95, Math.min(460, h - 212)));
+    line(s.result + " · " + s.q[1], 18, "#cb3969", true);
+    note(s.q[2] || "原神");
+    grid([["下一题", next, 1]]);
+    return;
+  }
   const small = h < 480;
-  if (!small || !s.open || s.result)
+  if (!small || !s.open)
     grid(
       ["Wife 图库 · 516", "原包角色 · 48"].map((t, i) => [
         t,
@@ -512,19 +519,18 @@ function portraits(u) {
     const low = document.createElement("canvas");
     low.width = low.height = n;
     const side = Math.min(img.width, img.height);
-    low.getContext("2d").drawImage(img, 0, 0, side, side, 0, 0, n, n);
+    const top = s.classic
+      ? Math.max(0, Math.min(img.height - side, img.height * 0.39 - side / 2))
+      : 0;
+    low
+      .getContext("2d")
+      .drawImage(img, (img.width - side) / 2, top, side, side, 0, 0, n, n);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(low, 180 - size / 2, u.y, size, size);
     ctx.restore();
   }
   u.y += size + 8;
-  if (s.result) {
-    line(s.result + " · " + s.q[1], 18, "#cb3969", true);
-    if (s.q[2]) note(s.q[2]);
-    grid([["下一题", next, 1]]);
-    return;
-  }
   if (h >= 480)
     note((s.wrong.length ? "猜错了 · " : "") + "可多次提示，答错也会更清晰");
   grid(

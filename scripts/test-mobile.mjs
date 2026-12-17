@@ -78,6 +78,12 @@ try {
           createInnerAudioContext: () => new Audio(),
         };
       const ctx = CanvasRenderingContext2D.prototype;
+      const draw = ctx.drawImage;
+      ctx.drawImage = function (image, ...args) {
+        if (this.canvas.id === "game")
+          window.drawnWidth = image.naturalWidth || image.width;
+        return draw.call(this, image, ...args);
+      };
       const fill = ctx.fillText,
         rect = ctx.fillRect;
       window.labels = [];
@@ -137,7 +143,102 @@ try {
         (await labels()).some((x) => x.t.includes(t)),
         t + " " + JSON.stringify(await labels()),
       );
-    if (main && !dy) {
+    if (!dy && r.name === "bilibili/guess.zip") {
+      const input = page.getByRole("textbox", { name: "角色名" });
+      const canvas = page.locator(".crop canvas");
+      await canvas.waitFor();
+      await shot("home");
+      assert.equal(await canvas.getAttribute("width"), "8");
+      assert.equal(await page.locator(".choices").count(), 0);
+      const choose = async (name) =>
+        page.getByRole("button", { name, exact: true }).click();
+      await choose("查看候选");
+      assert.equal(await page.locator(".choices span").count(), 4);
+      assert.equal(await page.locator(".choices button").count(), 0);
+      await page.locator(".choices span").first().click();
+      assert.equal(await input.inputValue(), "");
+      await input.fill("输入中");
+      for (const [width, height] of [
+        [1440, 860],
+        [1280, 720],
+        [850, 390],
+        [320, 320],
+        [375, 375],
+        [390, 844],
+        [390, 372],
+        [420, 900],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await wait();
+        assert.equal(await input.inputValue(), "输入中");
+        assert.equal(await canvas.getAttribute("width"), "8");
+        const fit = await page.evaluate(() => {
+          const bounds = Array.from(
+            document.querySelectorAll(".choices span,input,button,canvas"),
+          ).map((e) => e.getBoundingClientRect());
+          return {
+            width: document.documentElement.scrollWidth,
+            bottom: Math.max(...bounds.map((x) => x.bottom + scrollY)),
+          };
+        });
+        assert(
+          fit.width <= width && fit.bottom <= height + 2,
+          JSON.stringify({ width, height, fit }),
+        );
+        if (width === 1280 || width === 320 || height === 844)
+          await shot(width + "x" + height);
+      }
+      await input.press("Enter");
+      await page.locator(".crop canvas[width='12']").waitFor();
+      await choose("提示");
+      await choose("提示");
+      assert.equal(await canvas.getAttribute("width"), "24");
+      await choose("跳过");
+      await canvas.waitFor();
+      const imagePath = await page.evaluate(() =>
+        performance
+          .getEntriesByType("resource")
+          .filter((e) => e.name.includes("/media/"))
+          .at(-1)
+          ?.name.split("/")
+          .pop(),
+      );
+      const filename = JSON.parse(readFileSync("src/packs/wives.json"))[
+        Number(imagePath.split(".")[0])
+      ];
+      const answer = filename.slice(
+        filename.indexOf("]") + 1,
+        filename.lastIndexOf("."),
+      );
+      await input.fill(answer);
+      await choose("提交");
+      await page.getByText(/答对了/).waitFor();
+      const reveal = async () => {
+        const img = page.locator(".crop img");
+        await img.waitFor();
+        assert(
+          await img.evaluate(async (e) => {
+            await e.decode();
+            return e.naturalWidth > 24 && e.naturalHeight > 24;
+          }),
+        );
+        assert(!(await canvas.isVisible()));
+      };
+      await reveal();
+      await shot("won");
+      await choose("下一题");
+      await canvas.waitFor();
+      for (const name of ["不认识", "猜不到", "想不到"]) {
+        await input.fill(name);
+        await choose("提交");
+      }
+      await page.getByText(/机会用完了/).waitFor();
+      await reveal();
+      await shot("lost");
+      await choose("下一题");
+      await canvas.waitFor();
+      assert.equal(await page.locator(".crop img").count(), 0);
+    } else if (main && !dy) {
       await page.setViewportSize({ width: 375, height: 375 });
       const go = async (k) => page.goto("http://127.0.0.1/entry/#" + k);
       assert(
@@ -263,6 +364,23 @@ try {
         }
         await click("原包角色 · 48");
         await click("Wife 图库 · 516");
+        await page.waitForTimeout(240);
+        await click("查看候选");
+        assert.equal(await page.evaluate(() => window.drawnWidth), 8);
+        const skip = (await labels()).find((item) => item.t === "跳过");
+        const choices = (await labels()).filter((item) => item.y > skip.y + 30);
+        for (const option of choices) {
+          if ((await labels()).some((item) => item.t === "下一题")) break;
+          await page.touchscreen.tap(option.x, option.y);
+          await wait();
+        }
+        await has("下一题");
+        assert((await page.evaluate(() => window.drawnWidth)) > 24);
+        await shot("reveal");
+        await click("下一题");
+        await page.waitForTimeout(220);
+        await has("清晰度 1/4");
+        assert.equal(await page.evaluate(() => window.drawnWidth), 8);
       } else if (r.name.includes("pig")) {
         await click("下一张");
         await click("收藏这张");
@@ -283,7 +401,30 @@ try {
         await click("查看图鉴");
         await click("下一页");
       }
-      await page.setViewportSize({ width: 375, height: 375 });
+      for (const [width, height] of [
+        [1366, 768],
+        [1920, 1080],
+        [740, 360],
+        [280, 420],
+        [412, 915],
+        [375, 375],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await wait();
+        const css = await page.locator("canvas#game").evaluate((el) => {
+          const t = el.getContext("2d").getTransform();
+          return {
+            stage: (t.a * 360 * innerWidth) / el.width,
+            left: (t.e * innerWidth) / el.width,
+          };
+        });
+        assert(
+          css.stage <= Math.min(577, width + 1) &&
+            css.stage >= Math.min(255, width - 1),
+        );
+        assert(Math.abs(css.stage / 2 + css.left - width / 2) < 2);
+        if (width === 1366) await shot("desktop");
+      }
       await page.waitForTimeout(205);
       await shot("short");
       if (r.name.endsWith("/guess.zip")) {

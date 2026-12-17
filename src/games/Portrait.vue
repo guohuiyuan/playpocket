@@ -16,6 +16,8 @@ import { wifeURL, wifeFiles, useWifeArchive } from "../wife-source";
 import poems from "../packs/poems.json";
 import Pack from "../Pack.vue";
 const props = defineProps<{ restricted: boolean }>();
+const clickAnswers = import.meta.env.MODE === "douyin";
+const bundled = wives.filter((r) => offlineImages[r.path]);
 type Role = { name: string; work: string; path: string };
 const poets = poems.map((p) => ({
   name: p.sakusya,
@@ -33,8 +35,9 @@ const game = shallowRef<Role[]>(baked),
   local = shallowRef<Role[]>([]);
 let archive: Awaited<ReturnType<typeof index>> | undefined;
 const mode = ref(
-    !props.restricted &&
-      (wifeFiles.value || location.hostname === "guohuiyuan.github.io")
+    bundled.length ||
+      (!props.restricted &&
+        (wifeFiles.value || location.hostname === "guohuiyuan.github.io"))
       ? "Wife 图库"
       : baked.length
         ? "原包角色"
@@ -47,7 +50,9 @@ const mode = ref(
   ready = ref(false);
 const source = computed(() =>
   mode.value === "Wife 图库"
-    ? wives
+    ? bundled.length
+      ? bundled
+      : wives
     : mode.value === "歌牌人物"
       ? poets
       : mode.value === "原包角色"
@@ -62,7 +67,7 @@ const question = ref<Role>(),
 const streak = ref(0),
   best = ref(load("portrait-best", 0)),
   seconds = ref(120);
-// The full image stays off screen, even when the answer is revealed.
+// The original is only shown once the round has ended.
 const level = computed(() => portraitLevel(hints.value, wrong.value.length));
 const atLimit = computed(() => level.value === sizes.length - 1);
 let image: HTMLImageElement | undefined;
@@ -138,7 +143,8 @@ async function next() {
   ]);
   try {
     const img = new Image();
-    if (mode.value === "Wife 图库") {
+    if (offlineImages[q.path]) img.src = offlineImages[q.path];
+    else if (!props.restricted && mode.value === "Wife 图库") {
       const url = await wifeURL(q.path);
       if (id !== token) {
         if (url.startsWith("blob:")) URL.revokeObjectURL(url);
@@ -147,8 +153,7 @@ async function next() {
       if (url.startsWith("blob:")) objectURL = url;
       img.referrerPolicy = "no-referrer";
       img.src = url;
-    } else if (offlineImages[q.path]) img.src = offlineImages[q.path];
-    else if (mode.value === "歌牌人物") img.src = q.path;
+    } else if (mode.value === "歌牌人物") img.src = q.path;
     else {
       const blob =
         mode.value === "原包角色"
@@ -232,12 +237,14 @@ function finish(s: string) {
     save("portrait-best", best.value);
   }
 }
+const clean = (s: string) => s.normalize("NFKC").trim().toLowerCase();
 function answer(s: string) {
-  if (!ready.value || out.value || !s.trim() || wrong.value.includes(s.trim()))
+  if (!ready.value || out.value || !s.trim() || wrong.value.includes(clean(s)))
     return;
-  if (s.trim() === question.value?.name) finish("答对了");
+  if (question.value && clean(s) === clean(question.value.name))
+    finish("答对了");
   else {
-    wrong.value.push(s.trim());
+    wrong.value.push(clean(s));
     guess.value = "";
     if (wrong.value.length === 3) finish("机会用完了");
   }
@@ -247,7 +254,9 @@ function answer(s: string) {
   <div v-if="!restricted || baked.length" class="row">
     <button
       v-for="s in restricted
-        ? ['原包角色', '歌牌人物']
+        ? bundled.length
+          ? ['Wife 图库', '原包角色']
+          : ['原包角色', '歌牌人物']
         : ['Wife 图库', '歌牌人物', '原包角色', '我的图库']"
       :class="{ on: mode === s }"
       @click="mode = s"
@@ -255,7 +264,7 @@ function answer(s: string) {
       {{ s }}
     </button>
   </div>
-  <p v-if="mode === 'Wife 图库'">
+  <p class="source-note" v-if="mode === 'Wife 图库' && !bundled.length">
     Wife · 516 张 ·
     {{ wifeFiles ? "本地原图" : "在线原图，可在我的图库导入 ZIP" }}
   </p>
@@ -268,130 +277,278 @@ function answer(s: string) {
   /></label>
   <p v-if="error" role="alert">{{ error }}</p>
   <template v-if="question">
-    <div class="clues">
-      <p class="stats">
-        <span>{{ seconds }} 秒 · 剩 {{ 3 - wrong.length }} 次</span>
-        <span>连对 {{ streak }} · 最佳 {{ best }}</span>
-      </p>
-      <div class="crop">
-        <canvas
-          ref="canvas"
-          v-show="ready"
-          role="img"
-          :aria-label="'像素人物，清晰度第' + (level + 1) + '档，共四档'"
-        ></canvas>
-        <span v-if="!ready && !error">加载中…</span>
+    <div class="portrait-board">
+      <div class="clues">
+        <p class="stats">
+          <span>{{ seconds }} 秒 · 剩 {{ 3 - wrong.length }} 次</span>
+          <span>连对 {{ streak }} · 最佳 {{ best }}</span>
+        </p>
+        <div class="crop" :class="{ revealed: out }">
+          <img
+            v-if="out && image"
+            :src="image.src"
+            :alt="question.name + ' · ' + question.work"
+            referrerpolicy="no-referrer"
+          />
+          <canvas
+            ref="canvas"
+            v-show="ready && !out"
+            role="img"
+            :aria-label="'像素人物，清晰度第' + (level + 1) + '档，共四档'"
+          ></canvas>
+          <span v-if="!ready && !error">加载中…</span>
+        </div>
+        <p v-if="!out" class="hint" role="status">
+          <strong
+            >{{ wrong.length ? "猜错了 · " : "" }}清晰度 {{ level + 1 }} /
+            {{ sizes.length }}</strong
+          >
+          <span>{{
+            atLimit ? "已达到提示上限" : "可多次提示，答错也会更清晰"
+          }}</span>
+        </p>
       </div>
-      <p v-if="!out" class="hint" role="status">
-        <strong
-          >{{ wrong.length ? "猜错了 · " : "" }}清晰度 {{ level + 1 }} /
-          {{ sizes.length }}</strong
-        >
-        <span>{{
-          atLimit ? "已达到提示上限" : "可多次提示，答错也会更清晰"
-        }}</span>
-      </p>
+      <div class="answer-box">
+        <template v-if="!out">
+          <form
+            v-if="!clickAnswers"
+            @submit.prevent="answer(guess)"
+            class="row guess-form"
+          >
+            <input
+              type="text"
+              aria-label="角色名"
+              v-model="guess"
+              placeholder="输入角色名"
+              enterkeyhint="send"
+              autocomplete="off"
+              :spellcheck="false"
+              @keydown.enter="
+                ($event.isComposing || $event.keyCode === 229) &&
+                $event.preventDefault()
+              "
+              maxlength="48"
+            />
+            <button
+              type="submit"
+              class="btn"
+              :disabled="
+                !ready || !guess.trim() || wrong.includes(clean(guess))
+              "
+            >
+              提交
+            </button>
+          </form>
+          <div class="row quiz-tools">
+            <button :disabled="!ready || atLimit" @click="hints++">
+              {{ atLimit ? "已达上限" : "提示" }}
+            </button>
+            <button
+              class="btn"
+              :disabled="!ready"
+              :aria-expanded="showChoices"
+              @click="showChoices = !showChoices"
+            >
+              {{ showChoices ? "收起候选" : "查看候选" }}
+            </button>
+            <button @click="next">跳过</button>
+          </div>
+          <template v-if="showChoices">
+            <p v-if="!clickAnswers" class="ref-note">
+              候选仅供参考，请手动输入角色名
+            </p>
+            <div class="choices" aria-label="候选角色">
+              <template v-for="r of options" :key="r.name">
+                <button
+                  v-if="clickAnswers"
+                  :disabled="wrong.includes(clean(r.name))"
+                  @click="answer(r.name)"
+                >
+                  {{ r.name }}
+                </button>
+                <span v-else :class="{ miss: wrong.includes(clean(r.name)) }">{{
+                  r.name
+                }}</span>
+              </template>
+            </div>
+          </template>
+        </template>
+        <template v-else>
+          <h3 role="status">{{ out }} · {{ question.name }}</h3>
+          <p>{{ question.work }}</p>
+          <button class="btn" @click="next">下一题</button>
+        </template>
+      </div>
     </div>
-    <template v-if="!out">
-      <form v-if="!restricted" @submit.prevent="answer(guess)" class="row">
-        <input
-          aria-label="角色名"
-          v-model="guess"
-          placeholder="输入角色名"
-          maxlength="48"
-        />
-        <button class="btn" :disabled="!ready || !guess.trim()">提交</button>
-      </form>
-      <div class="row">
-        <button :disabled="!ready || atLimit" @click="hints++">
-          {{ atLimit ? "已达上限" : "提示" }}
-        </button>
-        <button
-          class="btn"
-          :disabled="!ready"
-          :aria-expanded="showChoices"
-          @click="showChoices = !showChoices"
-        >
-          {{ showChoices ? "收起候选" : "查看候选" }}
-        </button>
-        <button @click="next">跳过</button>
-      </div>
-      <div class="choices" v-if="showChoices">
-        <button
-          v-for="r of options"
-          :disabled="wrong.includes(r.name)"
-          @click="answer(r.name)"
-        >
-          {{ r.name }}
-        </button>
-      </div>
-    </template>
-    <template v-else>
-      <h3 role="status">{{ out }} · {{ question.name }}</h3>
-      <p>{{ question.work }}</p>
-      <button class="btn" @click="next">下一题</button>
-    </template>
   </template>
 </template>
 <style scoped>
+.portrait-board {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  margin: 0 auto;
+  max-width: 790px;
+}
+.answer-box,
+.clues {
+  min-width: 0;
+}
 .crop {
-  width: min(100%, 240px);
+  width: min(100%, clamp(180px, 36dvh, 320px));
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 18px;
   margin: auto;
-  background: var(--wash);
+  background: var(--wash, #ffe4ee);
   display: grid;
   place-items: center;
+}
+.crop.revealed {
+  width: min(100%, clamp(235px, 50dvh, 390px));
+  background: white;
+}
+.crop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  max-height: 100%;
+}
+.crop.revealed {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-height: 580px) and (max-width: 679px) {
+  .portrait-board:has(.revealed) .clues {
+    display: flex;
+    flex-direction: column;
+  }
+  .portrait-board:has(.revealed) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .portrait-board .crop.revealed {
+    width: min(100%, 52dvh);
+  }
 }
 .crop canvas {
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
 }
-.clues p {
+.game .clues p {
   display: flex;
-  gap: 0 12px;
+  gap: 2px 12px;
   justify-content: center;
   flex-wrap: wrap;
+  margin: 8px auto;
 }
 .hint strong {
   color: var(--accent);
 }
-@media (max-width: 760px) and (max-height: 580px) {
-  .clues {
-    display: grid;
-    grid-template-columns: min(48%, clamp(96px, 100vh - 226px, 190px)) 1fr;
-    align-items: center;
-    gap: 0 6px;
-    max-width: 390px;
-    margin: auto;
-  }
-  .clues p {
-    flex-direction: column;
-    margin: 0;
+.game .guess-form,
+.game .quiz-tools {
+  margin: 8px auto;
+  gap: 6px;
+  flex-wrap: nowrap;
+  max-width: 410px;
+}
+.game .guess-form input {
+  font-size: 16px;
+  min-width: 0;
+  flex: 1;
+}
+.game .quiz-tools button {
+  flex: 1;
+  white-space: nowrap;
+}
+.game p.ref-note,
+.game p.source-note {
+  font-size: 13px;
+  margin: 6px auto;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 410px;
+  margin: 6px auto;
+  overflow-wrap: anywhere;
+}
+.choices span {
+  padding: 7px 3px;
+  font-weight: 600;
+  background: var(--wash, #fff0f4);
+  border-radius: 10px;
+  line-height: 1.3;
+}
+.miss {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+@media (min-width: 680px) {
+  .portrait-board {
+    grid-template-columns: 1fr 1.1fr;
+    gap: 22px;
   }
   .crop {
-    grid-area: 1 / 1 / 3 / 2;
-    width: 100%;
+    width: min(100%, clamp(130px, 45dvh, 330px));
   }
-  .game .choices {
-    margin: 5px auto 0;
-    gap: 5px;
+  .game .quiz-tools button:not(.tile) {
+    padding-inline: 5px;
+  }
+}
+@media (max-height: 580px) {
+  .game .guess-form input,
+  .game .guess-form button,
+  .game .quiz-tools button:not(.tile) {
+    padding: 5px;
+    min-height: 34px;
+  }
+  .game .clues p,
+  .game .guess-form,
+  .game .quiz-tools {
+    font-size: 13px;
+    margin: 3px auto;
+  }
+  .portrait-board {
+    gap: 2px;
+  }
+  .choices {
+    gap: 4px;
+    margin: 4px auto;
+    font-size: 13px;
+  }
+  .choices span {
+    padding: 3px;
+  }
+  .game p.ref-note,
+  .game p.source-note {
+    font-size: 12px;
+    margin: 3px auto;
   }
   .game .choices button:not(.btn):not(.tile) {
     padding: 3px 4px;
     font-size: 13px;
   }
 }
-.choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  max-width: 420px;
-  margin: 12px auto;
-}
-.choices button {
-  overflow-wrap: anywhere;
+@media (max-width: 679px) and (max-height: 580px) {
+  .clues {
+    display: grid;
+    grid-template-columns: min(46%, clamp(76px, 100dvh - 260px, 170px)) 1fr;
+    align-items: center;
+    gap: 0 8px;
+    max-width: 405px;
+    margin: auto;
+    width: 100%;
+  }
+  .clues p {
+    flex-direction: column;
+  }
+  .crop {
+    grid-area: 1 / 1 / 3 / 2;
+    width: 100%;
+  }
 }
 </style>

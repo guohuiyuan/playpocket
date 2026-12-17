@@ -4,6 +4,7 @@ param(
  [string]$Root = $PSScriptRoot,
  [string]$Cli,
  [string]$Browser,
+ [ValidateSet('main','wife','guess','pig','today','tarot','genshin')][string]$Only,
  [string]$PreviewScript,
  [switch]$Login,
  [switch]$VerifyOnly
@@ -63,6 +64,7 @@ function Invoke-PocketCheck([string]$Log,[string[]]$Options){
 }
 foreach ($pack in ($packs | Sort-Object {if($_.name -match 'guess'){0}else{1}})) {
  $id = [IO.Path]::GetFileNameWithoutExtension($pack.name)
+ if($Only -and $id -ne $Only){continue}
  $dir = Join-Path $work $id
  [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $Root $pack.name), $dir)
  Copy-Item -LiteralPath (Join-Path $template 'douyin-interact-bridge-sdk.js') -Destination $dir

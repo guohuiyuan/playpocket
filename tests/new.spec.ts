@@ -35,7 +35,9 @@ for (const channel of ["web", "bilibili", "douyin"]) {
     await expect(portrait).toHaveAttribute("width", "24");
     await expect(page.getByRole("button", { name: "已达上限" })).toBeDisabled();
     await click(page, "查看候选");
-    await expect(page.locator(".choices button")).toHaveCount(4);
+    await expect(
+      page.locator(channel === "douyin" ? ".choices button" : ".choices span"),
+    ).toHaveCount(4);
     await click(page, "收起候选");
     await expect(page.locator(".choices button")).toHaveCount(0);
     await click(page, "跳过");
