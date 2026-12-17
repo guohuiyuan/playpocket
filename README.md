@@ -10,13 +10,13 @@
 
 首页使用 [Astro Koharu](https://github.com/cosZone/astro-koharu/tree/e91d3859f72d18a47a149507f00b77b4c2b7ad72) 的 Vue 移植版，沿用原有 Vite 构建。保留主题封面、三层波浪、两栏布局、粉蓝配色、夜樱模式和圆形主题切换，并为游戏主页重写导航、推荐与卡片。点击月亮切换深浅色，插件管理可关闭动画，也会尊重系统减少动态效果设置。[适配与来源](src/koharu/README.md)
 
-三个渠道都优先展示悠闲钓鱼和九个精选玩法。「全部」保留所有当前渠道可用的插件，网页的搜索也覆盖未精选的插件。收藏、最近玩过、主题与小游戏进度保存在本机。
+三个渠道的站长推荐均为[像素钓鱼](https://guohuiyuan.github.io/playpocket/#mcfish)，另有九个精选玩法。「全部」保留所有当前渠道可用的插件，网页的搜索也覆盖未精选的插件。收藏、最近玩过、主题与小游戏进度保存在本机。
 
-- 钓鱼等咬钩后在绿色区域收线，连钓和完美收线都会增加获得稀有鱼的机会。继续沿用旧版鱼获、金币和装备。
+- 悠闲钓鱼等咬钩后在绿色区域收线，连钓和完美收线都会增加获得稀有鱼的机会。继续沿用旧版鱼获、金币和装备。
 - 猜成语和猜单词提供按本地日期轮换的每日一题以及自由练习。每个词长独立记录，练习不消耗每日机会。
 - 翻牌记忆按 4、8、12 对分别保存最佳步数，三星要求不超过配对数的 1.5 倍。
 - 音感挑战支持比较音高、半音挑战和听音辨名，五题结束后逐题复盘。
-- [角色故事机](https://guohuiyuan.github.io/playpocket/#story) 内置 24 个角色、30 篇故事和 20 篇取自 CpStory 的原库精选。抽完一轮前情节不重复，可回看或交换角色。网页版选择「完整原库」后可连接原包，读取 419 条记录，去重后抽取。
+- [CP 短打](https://guohuiyuan.github.io/playpocket/#cpstory) 在网页版填入两个名字即可抽取 20 条原库精选，选择在线读取或连接原包可用全部 419 条记录。每轮去重抽取。
 - [人生重开](https://guohuiyuan.github.io/playpocket/#life) 先选「明日来信」或「流星之夜」，抽取身份，再做两次选择。每个故事有四个结局，可以回退分支，图鉴保存在当前浏览器中。
 - [幸运转盘](https://guohuiyuan.github.io/playpocket/#wheel) 展开「更多分组」可选 16 组预设，每次展示 8 项。「换一批」优先换入上批没出现的候选，网页版也可自己填写。
 
@@ -30,10 +30,10 @@
 | 涨知识 | 猜成语 `idiom`、猜单词 `word`、表情猜谜 `emoji`、日语小测 `jp` |
 | 趣味测试 | 音感挑战 `pitch`、人生重开 `life`、灵感牌阵 `tarot`、每日一签 `today` |
 | 生活助手 | 今天吃什么 `dish`、幸运转盘 `wheel`、口袋空调 `ac`、下班倒计时 `time`、早晚打卡 `sleep`、抽签盒 `lots` |
-| 创作工具 | 迷你作曲家 `music`、角色故事机 `story`、趣味文字 `text`、文字海报 `poster`、图片实验室 `photo` |
+| 创作工具 | 迷你作曲家 `music`、CP 短打 `cpstory`、趣味文字 `text`、文字海报 `poster`、图片实验室 `photo` |
 | 新增小游戏 | 云养猫 `cybercat`、像素钓鱼 `mcfish` |
 | 新增工具和趣味测试 | 每日发癫 `fadian`、今日人品 `anotherfortune`、猪猪表情 `pig`、转生模拟 `reborn`、抽象话 `symbols` |
-| 连接素材后显示 | 浅草寺求签 `kuji`、一言 `hitokoto`、讲个笑话 `funny`、随机书评 `bookreview`、捧场有梗 `xhstext`、CP 短打 `cpstory`、舔狗日记 `tiangou` |
+| 连接素材后显示 | 浅草寺求签 `kuji`、一言 `hitokoto`、讲个笑话 `funny`、随机书评 `bookreview`、捧场有梗 `xhstext`、舔狗日记 `tiangou` |
 
 ## 玩法和创作
 
@@ -110,9 +110,9 @@ npm run preview
 
 | 构建产物 | 使用方式 |
 | --- | --- |
-| `dist/web/` | 默认 29 项，连接素材后共 36 项。GitHub Pages 从 main 的 Actions 工作流发布。 |
-| `dist/bilibili.zip` | 18 款。包根有 index.html，在 [Bilibili Toy](https://www.bilibili.com/toy/publish) 预览并按账号权限提交。 |
-| `dist/douyin/` 与 `dist/douyin.zip` | 18 款。通用竖屏 H5 输入产物，使用[抖音小站官方工具](https://creator.douyin.com/doubridge/sdk?tab=cli)继续转换及预览。 |
+| `dist/web/` | 默认 29 项，连接素材后共 35 项。GitHub Pages 从 main 的 Actions 工作流发布。 |
+| `dist/bilibili.zip` | 17 款。包根有 index.html，在 [Bilibili Toy](https://www.bilibili.com/toy/publish) 预览并按账号权限提交。 |
+| `dist/douyin/` 与 `dist/douyin.zip` | 17 款。通用竖屏 H5 输入产物，使用[抖音小站官方工具](https://creator.douyin.com/doubridge/sdk?tab=cli)继续转换及预览。 |
 
 渠道版共用一个首页，默认移除搜索框、自由文字输入、图片上传，以及部分题材和抽签功能。构建时排除原包加载器、SQLite 和仅网页使用的组件。自定义转盘改用预设候选项，猜词只提供点选。两个平台包都不接入账号、排行榜、云存档或站外跳转。平台审核、转换结果、包体上限、声音和存储能力须以对应平台的真机预览为准。CI 只向 GitHub Pages 部署，另外两个 H5 包作为工作流附件提供。
 

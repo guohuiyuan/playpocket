@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { catalog } from "../src/core";
 
 const multiplayer = ["party", "dicejar", "coins", "roulette", "vote", "chess"];
-const hidden = [...multiplayer, "rsc", "words", "jptingroom"];
+const hidden = [...multiplayer, "story", "rsc", "words", "jptingroom"];
 const solo = catalog.filter((x) => !hidden.includes(x.id));
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true }).click({ timeout: 3500 });
@@ -34,7 +34,8 @@ for (const channel of ["web", "bilibili", "douyin"]) {
     await page.goto("/" + channel + "/");
     const items = solo.filter(
       (x) =>
-        x.component !== "Library" &&
+        (x.component !== "Library" ||
+          (channel === "web" && x.id === "cpstory")) &&
         (channel === "web" ||
           ![
             "text",
@@ -134,9 +135,13 @@ for (const channel of ["web", "bilibili", "douyin"]) {
             await click(page, "抽三张牌");
             await expect(page.locator("strong").first()).not.toHaveText("✦");
             break;
-          case "story":
-            await click(page, "生成故事");
-            await expect(page.locator(".panel h3")).toContainText("橘猫");
+          case "cpstory":
+            await expect(page.locator(".game")).toContainText("原库精选 20 条");
+            await page.getByLabel("第一位", { exact: true }).fill("小秋");
+            await page.getByLabel("第二位", { exact: true }).fill("小冬");
+            await click(page, "随机抽取");
+            await expect(page.locator(".panel")).toContainText("小秋");
+            await expect(page.locator(".panel")).toContainText("小冬");
             break;
           case "ac":
             await click(page, "开机");
@@ -203,7 +208,8 @@ test("favorites hidden persistence and search", async ({ page }) => {
   await page.reload();
   await click(page, "全部");
   await expect(page.locator("article")).toHaveCount(
-    solo.filter((x) => x.component !== "Library").length - 1,
+    solo.filter((x) => x.component !== "Library" || x.id === "cpstory").length -
+      1,
   );
   await page.getByRole("searchbox").fill("成语");
   await expect(page.locator("article")).toHaveCount(1);
@@ -241,36 +247,27 @@ test("Koharu preferences persist and picks remain configurable", async ({
 });
 for (const channel of ["web", "bilibili", "douyin"]) {
   test(
-    channel + " story casting, history and wheel groups",
+    channel +
+      " features pixel fishing, retires story and supports wheel groups",
     async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
       await page.goto("/" + channel + "/#story");
-      const pool = page.getByLabel("故事库", { exact: true });
+      await expect(page.locator(".hero h1")).toHaveText("像素钓鱼");
+      await expect(page.locator("article")).toHaveCount(9);
       await expect(
-        page.locator('.game select[aria-label="第一位角色"] option'),
-      ).toHaveCount(24);
-      await expect(pool.locator("option[value=完整原库]")).toHaveCount(
-        channel === "web" ? 1 : 0,
-      );
-      await pool.selectOption("原库精选");
-      const story = page.locator(".tale h3");
-      const seen: string[] = [];
-      for (let i = 0; i < 20; i++) {
-        await click(page, i ? "再来一篇" : "生成故事");
-        const text = await story.innerText();
-        expect(text).toContain("橘猫");
-        expect(text).toContain("水獭");
-        expect(seen).not.toContain(text);
-        seen.push(text);
-      }
-      await click(page, "上一篇");
-      await expect(story).toHaveText(seen[18]);
-      await click(page, "下一篇");
-      await click(page, "交换角色");
-      await expect(story).not.toHaveText(seen[19]);
-      await click(page, "随机搭档");
-      await expect(page.getByLabel("第一位角色")).not.toHaveValue("水獭");
-      await pool.selectOption("谜团");
-      await expect(story).toHaveCount(0);
+        page.locator("article").filter({ hasText: "像素钓鱼" }),
+      ).toHaveCount(0);
+      await expect(
+        page.locator("article").filter({ hasText: "悠闲钓鱼" }),
+      ).toHaveCount(1);
+      await page
+        .locator(".hero img")
+        .evaluate((image: HTMLImageElement) => image.decode());
+      await click(page, "开始玩");
+      await expect(page).toHaveURL(/#mcfish$/);
+      await expect(page.locator(".game h1")).toHaveText("像素钓鱼");
+      await click(page, "钓鱼");
+      await expect(page.locator(".game")).toContainText("今日 1 / 50 竿");
       await page.goto("/" + channel + "/#wheel");
       await click(page, "更多分组");
       await expect(page.locator(".game button[aria-pressed]")).toHaveCount(16);
@@ -433,7 +430,7 @@ for (const channel of ["web", "bilibili", "douyin"]) {
       for (const id of hidden) {
         await page.goto("/" + channel + "/#" + id);
         await expect(page.locator("article")).toHaveCount(
-          channel === "web" ? 29 : 18,
+          channel === "web" ? 29 : 17,
         );
         await expect(page.locator("section.game")).toHaveCount(0);
       }
@@ -555,12 +552,9 @@ if (process.env.ZBPDATA_ZIP) {
     await click(page, "返回首页");
     await click(page, "全部");
     await expect(page.locator("article")).toHaveCount(solo.length);
-    await page.goto("/web/#story");
-    await page.getByLabel("故事库", { exact: true }).selectOption("完整原库");
-    await expect(page.locator(".game")).toContainText("原库 419 条");
-    await click(page, "生成故事");
-    await expect(page.locator(".tale h3")).not.toBeEmpty();
-    await expect(page.locator(".tale h3")).not.toContainText(/<攻>|<受>/);
+    await expect(
+      page.locator("article").filter({ hasText: "角色故事机" }),
+    ).toHaveCount(0);
     for (const [id, count] of Object.entries({
       kuji: 100,
       hitokoto: 1086,
@@ -577,6 +571,13 @@ if (process.env.ZBPDATA_ZIP) {
       );
       await page.locator(".game button.btn").click();
       await expect(page.locator(".game .panel")).not.toBeEmpty();
+      if (id === "cpstory") {
+        await expect(page.locator(".game .panel")).not.toContainText(
+          /<攻>|<受>/,
+        );
+        await click(page, "再抽一次");
+        await expect(page.locator(".game .panel")).not.toBeEmpty();
+      }
     }
     await page.goto("/web/#tarot");
     await click(page, "抽三张牌");

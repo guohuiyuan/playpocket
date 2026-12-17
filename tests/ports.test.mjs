@@ -1,10 +1,4 @@
-import {
-  stories,
-  roles,
-  storyDeck,
-  castStory,
-  normalizeStory,
-} from "../src/stories.ts";
+import { storyDeck, normalizeStory, castStory } from "../src/stories.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -122,11 +116,9 @@ test("idiom opening clues cover the full dictionary without spelling out answers
   }
 });
 
-test("story decks use both roles and don't repeat across rounds", () => {
-  assert.equal(new Set(roles).size, 24);
-  assert.equal(stories.filter((s) => s.group === "原库精选").length, 20);
-  const texts = stories.map((s) => s.text);
-  assert.equal(new Set(texts).size, 50);
+test("CP excerpts support both names and a non-repeating deck", () => {
+  const texts = pack("stories");
+  assert.equal(new Set(texts).size, 20);
   for (const text of texts) {
     const out = castStory(text, "AAA", "BBB");
     assert.ok(out.includes("AAA") && out.includes("BBB"), text);
@@ -135,7 +127,7 @@ test("story decks use both roles and don't repeat across rounds", () => {
   for (const last of texts) {
     const deck = storyDeck([...texts, last], last);
     assert.deepEqual(new Set(deck), new Set(texts));
-    assert.equal(deck.length, 50);
+    assert.equal(deck.length, 20);
     assert.notEqual(deck.at(-1), last);
   }
   assert.equal(

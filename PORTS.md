@@ -70,7 +70,7 @@
 | [chouxianghua](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/chouxianghua) | `symbols` 本地谐音表情字典 |
 | [chrev](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/chrev) | `text` 英文字母翻转 |
 | [coser](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/coser) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
-| [cpstory](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/cpstory) | `cpstory` 读取原 SQLite 库，需连接素材。`story` 内置 20 篇原库精选，网页版可选完整原库并去重抽取 |
+| [cpstory](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/cpstory) | `cpstory` 网页版内置 20 条原库精选，连接素材后可读取全部 419 条记录，支持双人名替换和去重抽取 |
 | [crypter](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/crypter) | 尚可探索本地改编或需要补充离线资料，未实现 |
 | [curse](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/curse) | 依赖群事件、身份、计时或共享状态，未实现 |
 | [dailynews](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/dailynews) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |

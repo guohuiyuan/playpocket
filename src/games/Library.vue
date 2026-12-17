@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, shallowRef, computed, watch } from "vue";
 import { cpTable, readTable } from "../tables";
-import { normalizeStory, castStory } from "../stories";
-import { library, online } from "../material";
+import { normalizeStory, castStory, storyDeck } from "../stories";
+import excerpts from "../packs/stories.json";
+import Pack from "../Pack.vue";
+import { library, online, connected } from "../material";
 import { dateKey, pick, load, save } from "../core";
 const { id } = defineProps<{ id: string }>();
 const tables: Record<string, [string, string]> = {
@@ -37,10 +39,15 @@ const filtered = computed(() =>
       : !q.value.trim() || x.join(" ").includes(q.value.trim()),
   ),
 );
+let deck: string[] = [];
 function draw() {
   const pool = filtered.value;
   if (!pool.length) return;
-  if (id === "kuji") {
+  if (id === "cpstory") {
+    if (!deck.length)
+      deck = storyDeck(pool.map(normalizeStory), current.value?.[0]);
+    current.value = [deck.pop()!];
+  } else if (id === "kuji") {
     const date = dateKey(),
       old = load("kuji", { date: "", index: 0 });
     if (date !== old.date) {
@@ -63,6 +70,12 @@ async function open() {
   error.value = false;
   rows.value = [];
   current.value = undefined;
+  deck = [];
+  if (id === "cpstory" && !connected.value) {
+    rows.value = excerpts.map((s) => [s]);
+    busy.value = false;
+    return;
+  }
   try {
     const data = await readTable(file, sql);
     if (n === version) rows.value = data;
@@ -76,8 +89,7 @@ watch([library, online], open, { immediate: true });
 const text = computed(() => {
   const [s, x, y, z] = current.value || [];
   if (!s) return "";
-  if (id === "cpstory")
-    return castStory(normalizeStory(current.value!), a.value, b.value);
+  if (id === "cpstory") return castStory(s, a.value, b.value);
   if (id === "funny") return s.replaceAll("%name", () => a.value);
   if (id === "hitokoto")
     return [s, x ? "——《" + x + "》" : "", y].filter(Boolean).join("\n");
@@ -92,7 +104,14 @@ const text = computed(() => {
     <button @click="open">重试</button>
   </div>
   <template v-else>
-    <p>原库共 {{ rows.length }} 条 · 内容保留原文</p>
+    <template v-if="id === 'cpstory' && !connected">
+      <p>原库精选 {{ rows.length }} 条 · 填入两个名字，抽一段短文。</p>
+      <Pack cp />
+    </template>
+    <p v-else>原库共 {{ rows.length }} 条 · 内容保留原文</p>
+    <p v-if="id === 'cpstory'" class="hint">
+      完整原库部分内容涉及成人话题。每轮抽完前不重复。
+    </p>
     <div class="row" v-if="id === 'cpstory' || id === 'funny'">
       <input aria-label="第一位" maxlength="20" v-model="a" /><input
         v-if="id === 'cpstory'"

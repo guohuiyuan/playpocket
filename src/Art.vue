@@ -55,7 +55,7 @@ const icons: Record<string, unknown> = {
   poster: Palette,
   words: Cloud,
   emoji: Smile,
-  story: Heart,
+  cpstory: Heart,
   tarot: Feather,
   chess: Crown,
   poker: Layers,

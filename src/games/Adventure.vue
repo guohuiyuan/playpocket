@@ -1,7 +1,32 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { load, save, pick } from "../core";
-import { roles } from "../stories";
+const roles = [
+  "橘猫",
+  "小熊",
+  "水獭",
+  "白鸽",
+  "狐狸",
+  "小象",
+  "海獭",
+  "兔子",
+  "雪豹",
+  "鲸鱼",
+  "松鼠",
+  "企鹅",
+  "刺猬",
+  "小鹿",
+  "浣熊",
+  "海鸥",
+  "柴犬",
+  "熊猫",
+  "红鹤",
+  "考拉",
+  "小龙",
+  "月亮",
+  "机器人",
+  "稻草人",
+];
 
 const chapters = [
   {

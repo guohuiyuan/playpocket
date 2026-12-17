@@ -80,7 +80,8 @@ const available = (items: Item[]) =>
   items.filter(
     (x) =>
       !!pages[x.component] &&
-      (x.component !== "Library" || (!restricted && connected.value)),
+      (x.component !== "Library" ||
+        (!restricted && (x.id === "cpstory" || connected.value))),
   );
 const all = computed(() => available(resolveItems(config.value))),
   visible = computed(() => available(resolveItems(config.value, hidden.value)));
@@ -330,7 +331,12 @@ onUnmounted(() => window.removeEventListener("hashchange", change));
         <section class="hero box" v-if="feature && filter !== -1 && !query">
           <div class="scene" :style="{ background: feature.bg }">
             <img
-              v-if="feature.id === 'fishing'"
+              v-if="feature.id === 'mcfish'"
+              class="lake"
+              src="/pixel-lake.svg"
+              alt="像素湖面上跃起的金鱼和浮漂"
+            /><img
+              v-else-if="feature.id === 'fishing'"
               class="lake"
               src="/lake.svg"
               alt="小猫钓鱼"
