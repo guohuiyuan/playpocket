@@ -106,7 +106,7 @@ const text = computed(() => {
   <template v-else>
     <template v-if="id === 'cpstory' && !connected">
       <p>原库精选 {{ rows.length }} 条 · 填入两个名字，抽一段短文。</p>
-      <Pack cp />
+      <Pack :records="419" />
     </template>
     <p v-else>原库共 {{ rows.length }} 条 · 内容保留原文</p>
     <p v-if="id === 'cpstory'" class="hint">

@@ -9,7 +9,7 @@ import {
   status,
   loading,
 } from "./material";
-defineProps<{ cp?: boolean }>();
+defineProps<{ records?: number }>();
 function select(e: Event) {
   const el = e.target as HTMLInputElement;
   if (el.files?.[0]) mount(el.files[0]);
@@ -20,9 +20,11 @@ function select(e: Event) {
   <div class="pack">
     <span>{{
       status ||
-      (cp ? "连接素材以读取 419 条原库记录" : "连接素材，读取原图和完整资料库")
+      (records
+        ? "连接素材以读取 " + records + " 条原库记录"
+        : "连接素材，读取原图和完整资料库")
     }}</span><button v-if="!connected" @click="connect" :disabled="loading">
-      {{ cp ? "在线读取" : "在线原图" }}</button
+      {{ records ? "在线读取" : "在线原图" }}</button
     ><button v-else @click="disconnect" :disabled="loading">断开</button
     ><label
       >{{ library.size ? "更换原包" : "选择 ZIP"

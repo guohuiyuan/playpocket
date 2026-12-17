@@ -52,6 +52,7 @@ for (const channel of ["web", "bilibili", "douyin"]) {
             "reborn",
             "genshin",
             "diana",
+            "curse",
           ].includes(x.id)),
     );
     await expect(page.locator("article")).toHaveCount(9);
@@ -432,7 +433,7 @@ for (const channel of ["web", "bilibili", "douyin"]) {
       for (const id of hidden) {
         await page.goto("/" + channel + "/#" + id);
         await expect(page.locator("article")).toHaveCount(
-          channel === "web" ? 36 : 22,
+          channel === "web" ? 37 : 22,
         );
         await expect(page.locator("section.game")).toHaveCount(0);
       }
@@ -629,6 +630,16 @@ if (process.env.ZBPDATA_ZIP) {
     await page
       .locator(".crop img")
       .evaluate((img: HTMLImageElement) => img.decode());
+    await page.goto("/web/#curse");
+    await click(page, "完整原库");
+    await expect(page.locator(".game")).toContainText("骂我 682 条");
+    await expect(page.locator(".game")).toContainText("大力骂我 997 条");
+    await click(page, "骂我");
+    await expect(page.locator(".game blockquote")).not.toBeEmpty();
+    await click(page, "大力骂我");
+    await expect(page.locator(".game blockquote")).not.toBeEmpty();
+    await click(page, "精选");
+    await expect(page.locator(".game blockquote")).toHaveCount(0);
     await page.goto("/web/#diana");
     await click(page, "完整原库");
     await expect(page.locator(".game")).toContainText("完整原库共 611 条");

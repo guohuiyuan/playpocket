@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   Cat,
+  Flame,
   MessageCircleQuestion,
   Coins,
   Hand,
@@ -39,6 +40,7 @@ const icons: Record<string, unknown> = {
   shindan: Crown,
   hyaku: Feather,
   diana: NotebookPen,
+  curse: Flame,
   cybercat: Cat,
   party: MessageCircleQuestion,
   coins: Coins,

@@ -23,7 +23,7 @@ if data.is_file():
             if ".." in name or "\\" in name or ":" in name or name.startswith("/"):
                 continue
             if name in ("LICENSE", "Genshin/Genshin.zip") or (
-                name.startswith(("Diana/","CpStory/","Truthordare/","Fadian/","Tarot/","Reborn/","Fortune/","McFish/","Wordle/","Nihongo/","Dish/","Handou/","Poker/","Pig/","ChouXiangHua/"))
+                name.startswith(("Curse/","Diana/","CpStory/","Truthordare/","Fadian/","Tarot/","Reborn/","Fortune/","McFish/","Wordle/","Nihongo/","Dish/","Handou/","Poker/","Pig/","ChouXiangHua/"))
                 and name.endswith((".db",".txt",".json"))
             ):
                 dest = data / name
@@ -61,6 +61,17 @@ with zipfile.ZipFile(data / "Genshin/Genshin.zip") as wish:
     assert len(cards)==173
     write("wish", cards)
 write("essays", [s for s, in query("Diana/text.db", "select data from text where rowid in (17,171,201,226) order by rowid")])
+
+# Only distribute reviewed samples. Keep the complete database in the optional pack.
+excerpts = {}
+for level, ids in {
+    "min": (2, 3, 4, 14, 17, 47, 54, 57, 63, 67, 68, 71),
+    "max": (201, 761, 1350, 1456, 1582),
+}.items():
+    lines = query("Curse/curse.db", f"select text from curse where level='{level}' and id in {ids} order by id")
+    assert len(lines) == len(ids) and all(s for s, in lines)
+    excerpts[level] = [s for s, in lines]
+write("curse", excerpts)
 
 # Reviewed two-role excerpts for CP shorts.
 story_ids = (2, 7, 8, 21, 52, 87, 89, 92, 111, 117, 126, 148, 164, 169, 334, 342, 343, 426, 437, 465)

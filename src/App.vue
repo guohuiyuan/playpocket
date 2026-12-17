@@ -55,6 +55,7 @@ const modules =
         "!./games/Tools.vue",
         "!./games/Library.vue",
         "!./games/Essay.vue",
+        "!./games/Curse.vue",
         "!./games/Wish.vue",
         "!./games/Pig.vue",
         "!./games/Posts.vue",

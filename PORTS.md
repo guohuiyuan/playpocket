@@ -72,7 +72,7 @@
 | [coser](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/coser) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [cpstory](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/cpstory) | `cpstory` 网页版内置 20 条原库精选，连接素材后可读取全部 419 条记录，支持双人名替换和去重抽取 |
 | [crypter](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/crypter) | 尚可探索本地改编或需要补充离线资料，未实现 |
-| [curse](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/curse) | 依赖群事件、身份、计时或共享状态，未实现 |
+| [curse](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/curse) | `curse` 两档单人语录与本地关键词反击。内置 17 条精选，可按需读取原库 1,679 条 |
 | [dailynews](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/dailynews) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [danbooru](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/danbooru) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [diana](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/diana) | `diana` 精选、个人录入和原库 611 条，原文仅网页按需读取。 |

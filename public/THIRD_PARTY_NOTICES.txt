@@ -212,6 +212,6 @@ Corresponding source image URLs are recorded in src/packs/poems.json.
 https://commons.wikimedia.org/wiki/File:Hyakuninisshu_001.jpg
 Emoji Kitchen combination images: Google, via https://www.gstatic.com/android/keyboard/emojikitchen/
 For public/mix/uLEFT_uRIGHT.png, use the date for LEFT from src/packs/emojidates.json and the path DATE/uLEFT/uLEFT_uRIGHT.png.
-Character and weapon names, and selected Diana texts: FloatTech/zbpdata, referenced above.
+Character and weapon names, and selected Diana and Curse texts: FloatTech/zbpdata, referenced above.
 Character and weapon illustrations are read only on request from the selected material source.
 Third-party imagery and trademarks remain with their respective holders.
