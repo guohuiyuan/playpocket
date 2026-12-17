@@ -40,7 +40,7 @@
 - [像素钓鱼](https://guohuiyuan.github.io/playpocket/#mcfish) 每天 50 竿。选择单钓、10 竿、50 竿或自选次数，在背包点物品买卖、切换或维修。工坊支持任选三竿合成、批量合成、附魔与净化。「规则」展示当前装备下的实际概率。三叉戟每次结算三份收获，美西螈每次吃三条鱼，口粮不足时停止。
 - 商店使用本机金币、库存和每日行情，固定补货代替玩家供货。交易鱼竿每日限 10 根，其他物品每日限购 30 件。普通购买每满 20 笔获三张半价券。卖出扣 20% 手续费，可用唱片翻倍，垃圾可整批回收。旧档沿用 `mcfish-v1`，保留当前装备和背包，旧备用竿按满耐久无附魔迁移。
 - [今日老婆 · Wife](https://guohuiyuan.github.io/playpocket/#dailywife) 从 [zbpwife](https://github.com/FloatTech/zbpwife/tree/e1dba6b28d652ab6f23087a539abf3ab398bb5cb) 的 516 张图中按本地日期和设备存档抽取，随机换一位不覆盖今日结果。可收藏、回看、查看原图。这里或猜角色的「我的图库」导入 zbpwife-main.zip 后，同一页面的两个玩法共用原图。
-- [看图猜角色](https://guohuiyuan.github.io/playpocket/#wife) 每题两分钟三次机会，候选默认收起，点击「查看候选」可选答。每题可主动提示一次，每次答错也会让像素块变细一档。四档分别为 8、12、16、24 格，揭晓答案时仍保留马赛克。Pages 默认使用 Wife 图库，另有歌牌人物，连接 zbpdata 原包可玩 48 位角色，也可以导入自备 ZIP，至少包含四个文件名如 `[作品]人物名.jpg` 的不同人物。
+- [看图猜角色](https://guohuiyuan.github.io/playpocket/#wife) 每题两分钟三次机会，候选默认收起，点击「查看候选」可选答。每题可连续提示，最多三次。每次提示或答错都会让像素块变细一档，提示不消耗答题机会。四档分别为 8、12、16、24 格，揭晓答案时仍保留马赛克。Pages 默认使用 Wife 图库，另有歌牌人物，连接 zbpdata 原包可玩 48 位角色，也可以导入自备 ZIP，至少包含四个文件名如 `[作品]人物名.jpg` 的不同人物。
 - [原神抽卡](https://guohuiyuan.github.io/playpocket/#genshin) 沿用机器人插件的 173 项索引、两种十连模式与保底计数。只在本机模拟，无付费功能。网页连接素材后从 Genshin.zip 读取图片。小作文和骂人反击仅在网页版和本地版展示。
 - [表情组合](https://guohuiyuan.github.io/playpocket/#emojimix) 提供 20 个表情、210 个离线组合。网页展开更多表情并点击在线查找时，会用所选的两个码点向 Google 表情厨房查找原图，取不到时可以继续用离线组合。
 - [百人一首](https://guohuiyuan.github.io/playpocket/#hyaku) 有 100 张歌牌、读音、按编号浏览、随机与对下句。朗读依赖设备的日语语音。和歌和图像索引来自[クジラ Web API](https://api.aoikujira.com/index.php?hyakunin-data=&show=)，绘札来自 Wikimedia Commons。

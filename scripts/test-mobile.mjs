@@ -214,12 +214,17 @@ try {
         await click("退出收藏");
       } else if (r.name.includes("/guess.")) {
         await has("Wife 图库 · 516");
-        await click("提示");
-        await has("清晰度 2/4");
+        for (const step of [2, 3, 4]) {
+          await click("提示");
+          await has("清晰度 " + step + "/4");
+          await has("剩 3 次");
+        }
+        await has("已达上限");
         await click("查看候选");
         await has("收起候选");
         await click("跳过");
         await has("清晰度 1/4");
+        await has("提示");
         await click("原包角色 · 48");
         await click("Wife 图库 · 516");
       } else if (r.name.includes("pig")) {

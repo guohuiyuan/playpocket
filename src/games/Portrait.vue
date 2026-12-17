@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { portraitLevel, sizes } from "../portrait";
 import { computed, ref, watch, onUnmounted, shallowRef } from "vue";
 import { shuffle, load, save } from "../core";
 import {
@@ -42,7 +43,7 @@ const mode = ref(
   error = ref(""),
   canvas = ref<HTMLCanvasElement>(),
   showChoices = ref(false),
-  hint = ref(false),
+  hints = ref(0),
   ready = ref(false);
 const source = computed(() =>
   mode.value === "Wife 图库"
@@ -62,10 +63,8 @@ const streak = ref(0),
   best = ref(load("portrait-best", 0)),
   seconds = ref(120);
 // The full image stays off screen, even when the answer is revealed.
-const sizes = [8, 12, 16, 24];
-const level = computed(() =>
-  Math.min(sizes.length - 1, wrong.value.length + Number(hint.value)),
-);
+const level = computed(() => portraitLevel(hints.value, wrong.value.length));
+const atLimit = computed(() => level.value === sizes.length - 1);
 let image: HTMLImageElement | undefined;
 function draw() {
   const el = canvas.value;
@@ -118,7 +117,7 @@ async function next() {
   const id = token;
   wrong.value = [];
   guess.value = "";
-  hint.value = false;
+  hints.value = 0;
   showChoices.value = false;
   out.value = "";
   error.value = "";
@@ -289,7 +288,7 @@ function answer(s: string) {
           {{ sizes.length }}</strong
         >
         <span>{{
-          level === sizes.length - 1 ? "已达到提示上限" : "提示或答错会更清晰"
+          atLimit ? "已达到提示上限" : "可多次提示，答错也会更清晰"
         }}</span>
       </p>
     </div>
@@ -304,8 +303,8 @@ function answer(s: string) {
         <button class="btn" :disabled="!ready || !guess.trim()">提交</button>
       </form>
       <div class="row">
-        <button :disabled="!ready || hint" @click="hint = true">
-          {{ hint ? "已提示" : "提示" }}
+        <button :disabled="!ready || atLimit" @click="hints++">
+          {{ atLimit ? "已达上限" : "提示" }}
         </button>
         <button
           class="btn"

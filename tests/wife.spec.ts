@@ -43,8 +43,19 @@ test("Wife daily result, favorites and shared offline gallery", async ({
   await expect(canvas).toBeVisible();
   await expect(canvas).toHaveAttribute("width", "8");
   await expect(page.locator(".choices button")).toHaveCount(0);
-  await click("提示");
-  await expect(canvas).toHaveAttribute("width", "12");
+  for (const size of ["12", "16", "24"]) {
+    await click("提示");
+    await expect(canvas).toHaveAttribute("width", size);
+  }
+  await expect(page.getByText("已达上限", { exact: true })).toBeDisabled();
+  await expect(page.locator(".clues .stats")).toContainText("剩 3 次");
+  await page.getByLabel("角色名").fill("暂时猜不出");
+  await click("提交");
+  await expect(canvas).toHaveAttribute("width", "24");
+  await expect(page.locator(".clues .stats")).toContainText("剩 2 次");
+  await click("跳过");
+  await expect(canvas).toHaveAttribute("width", "8");
+  await expect(page.getByText("提示", { exact: true })).toBeEnabled();
   await click("查看候选");
   await expect(page.locator(".choices button")).toHaveCount(4);
   await page.goto("/web/#dailywife");

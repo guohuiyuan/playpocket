@@ -1,3 +1,4 @@
+import { portraitLevel, sizes } from "../src/portrait";
 import { wives, another, dailyIndex } from "../src/wives";
 import { dateKey, shuffle, pick } from "../src/core";
 import { pool, ten } from "../src/wish";
@@ -451,7 +452,7 @@ function portraits(u) {
     Object.assign(s, {
       q,
       wrong: [],
-      hint: false,
+      hints: 0,
       open: false,
       result: "",
       start: 0,
@@ -492,8 +493,9 @@ function portraits(u) {
         !!s.classic === !!i ? 2 : 0,
       ]),
     );
-  const step = Math.min(3, s.wrong.length + Number(s.hint)),
-    n = [8, 12, 16, 24][step];
+  const step = portraitLevel(s.hints, s.wrong.length),
+    atLimit = step === sizes.length - 1,
+    n = sizes[step];
   note(
     Math.max(0, sec) +
       " 秒  ·  剩 " +
@@ -524,13 +526,13 @@ function portraits(u) {
     return;
   }
   if (h >= 480)
-    note(
-      (s.wrong.length ? "猜错了 · " : "") +
-        "提示或答错会更清晰，最高仍保留像素块",
-    );
+    note((s.wrong.length ? "猜错了 · " : "") + "可多次提示，答错也会更清晰");
   grid(
     [
-      [s.hint ? "已提示" : "提示", s.hint ? null : () => (s.hint = true)],
+      [
+        atLimit ? "已达上限" : "提示",
+        atLimit || !s.start ? null : () => s.hints++,
+      ],
       [s.open ? "收起候选" : "查看候选", () => (s.open = !s.open), 1],
       ["跳过", next],
     ],

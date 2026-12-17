@@ -43,6 +43,7 @@ for (const channel of ["bilibili", "douyin"]) {
       await expect(canvas).toHaveAttribute("width", "16");
       await bad.nth(1).click();
       await expect(canvas).toHaveAttribute("width", "24");
+      await expect(page.getByText("已达上限", { exact: true })).toBeDisabled();
       const pixels = () =>
         canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
       const finalPixels = await pixels();
