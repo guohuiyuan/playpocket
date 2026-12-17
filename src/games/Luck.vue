@@ -2,11 +2,7 @@
 import { computed, ref, onUnmounted } from "vue";
 import { shuffle } from "../core";
 const { id, restricted } = defineProps<{ id: string; restricted: boolean }>();
-const wheelThemes = [
-  "面条，米饭，饺子，火锅，披萨，汉堡",
-  "看电影，散步，听歌，读书，运动，画画",
-  "一号，二号，三号，四号，五号，六号",
-];
+const wheel = id === "wheel";
 const presets: Record<string, string> = {
   吃什么:
     "面条，米饭，饺子，火锅，披萨，汉堡，麻辣烫，馄饨，炒饭，寿司，烤肉，煲仔饭，酸辣粉，三明治，咖喱饭，凉皮，鸡丝粥，烤鱼，牛肉粉，生煎包",
@@ -30,13 +26,41 @@ const presets: Record<string, string> = {
   十二生肖: "鼠，牛，虎，兔，龙，蛇，马，羊，猴，鸡，狗，猪",
   "数字 1–100": Array.from({ length: 100 }, (_, i) => String(i + 1)).join("，"),
 };
-const themes =
-  id === "wheel"
-    ? Object.fromEntries(
-        ["吃什么", "做什么", "排顺序"].map((name, i) => [name, wheelThemes[i]]),
-      )
-    : presets;
-const custom = ref(themes["吃什么"]),
+const wheelExtras = {
+  早餐: "豆浆油条，包子，鸡蛋饼，三明治，小馄饨，热干面，燕麦粥，肠粉，饭团，酸奶水果，锅贴，鲜肉粽，汤粉，煎饼果子，手抓饼，牛奶面包",
+  甜点: "布丁，泡芙，蛋挞，提拉米苏，雪糕，芝士蛋糕，双皮奶，红豆沙，麻薯，甜甜圈，水果捞，杨枝甘露，桂花糕，松饼，曲奇，奶冻",
+  放松一下:
+    "泡杯茶，晒太阳，看看云，听首歌，翻本书，涂鸦，伸懒腰，散散步，拍张照片，浇花，闭目养神，看场电影",
+  收拾哪里:
+    "书桌，床头柜，衣柜，玄关，冰箱，洗手台，鞋柜，阳台，厨房，抽屉，书架，电脑桌面",
+};
+const themes: Record<string, string> = wheel
+  ? { ...presets, ...wheelExtras }
+  : presets;
+const expanded = ref(false),
+  active = ref("吃什么");
+const labels = computed(() =>
+  !wheel || expanded.value
+    ? Object.keys(themes)
+    : [
+        ...new Set(
+          [
+            "吃什么",
+            "做什么",
+            "排顺序",
+            "喝什么",
+            "去哪里",
+            "看什么",
+            active.value,
+          ].filter(Boolean),
+        ),
+      ],
+);
+const custom = ref(
+    wheel
+      ? shuffle(themes["吃什么"].split("，")).slice(0, 8).join("，")
+      : themes["吃什么"],
+  ),
   items = computed(() =>
     [
       ...new Set(
@@ -67,6 +91,24 @@ const bg = computed(
       .join(",") +
     ")",
 );
+function resetResults() {
+  result.value = "";
+  drawn.value = [];
+}
+function selectGroup(label: string) {
+  if (busy.value) return;
+  const source = themes[label].split("，");
+  if (wheel) {
+    const previous = new Set(active.value === label ? items.value : []);
+    const choices = [
+      ...shuffle(source.filter((x) => !previous.has(x))),
+      ...shuffle(source.filter((x) => previous.has(x))),
+    ];
+    custom.value = choices.slice(0, 8).join("，");
+  } else custom.value = themes[label];
+  active.value = label;
+  resetResults();
+}
 let timer: number;
 function spin() {
   const i = Math.floor(Math.random() * items.value.length),
@@ -89,18 +131,30 @@ function draw(all = false) {
 <template>
   <div class="row">
     <button
-      v-for="(t, label) in themes"
-      :class="{ on: custom === t }"
-      :aria-pressed="custom === t"
+      v-for="label in labels"
+      :key="label"
+      :class="{ on: active === label }"
+      :aria-pressed="active === label"
       :disabled="busy"
-      @click="
-        custom = t;
-        result = '';
-        drawn = [];
-      "
+      @click="selectGroup(label)"
     >
       {{ label }}
     </button>
+    <button
+      v-if="wheel"
+      :disabled="busy"
+      :aria-expanded="expanded"
+      @click="expanded = !expanded"
+    >
+      {{ expanded ? "收起分组" : "更多分组" }}
+    </button>
+  </div>
+  <div class="row batch" v-if="wheel && active">
+    <span
+      >{{ active }} · {{ items.length }} /
+      {{ themes[active].split("，").length }} 项</span
+    >
+    <button :disabled="busy" @click="selectGroup(active)">换一批</button>
   </div>
   <textarea
     v-if="!restricted"
@@ -109,14 +163,15 @@ function draw(all = false) {
     :disabled="busy"
     maxlength="1000"
     @input="
-      result = '';
-      drawn = [];
+      active = '';
+      resetResults();
     "
   ></textarea>
   <p class="hint" v-if="!restricted">
     逗号或换行分隔，自动去重，最多 {{ id === "wheel" ? 10 : 100 }} 项
   </p>
   <template v-if="id === 'wheel'">
+    <p v-if="restricted" class="hint">{{ items.join(" · ") }}</p>
     <div class="wrapwheel">
       <div
         class="wheel"
@@ -127,7 +182,7 @@ function draw(all = false) {
           :style="{
             transform: 'rotate(' + ((i + 0.5) * 360) / items.length + 'deg)',
           }"
-          >{{ x.slice(0, 5) }}</span
+          >{{ x.length > 4 ? x.slice(0, 3) + "…" : x }}</span
         >
       </div>
     </div>
@@ -162,6 +217,16 @@ function draw(all = false) {
   >
 </template>
 <style scoped>
+.game .batch {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 8px auto;
+}
+.game .batch button:not(.btn):not(.tile) {
+  color: var(--accent);
+  padding: 6px 12px;
+}
+
 .wrapwheel {
   position: relative;
   width: 244px;
@@ -185,6 +250,9 @@ function draw(all = false) {
   position: relative;
 }
 .wheel span {
+  color: #322739;
+  text-align: start;
+  line-height: 20px;
   position: absolute;
   top: 5px;
   left: calc(50% - 10px);
@@ -194,6 +262,6 @@ function draw(all = false) {
   writing-mode: vertical-rl;
   font-weight: bold;
   padding-top: 8px;
-  font-size: 14px;
+  font-size: 13px;
 }
 </style>

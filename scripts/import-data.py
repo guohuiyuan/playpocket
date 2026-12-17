@@ -22,7 +22,7 @@ if data.is_file():
             name = entry.removeprefix("zbpdata-main/")
             if ".." in name or "\\" in name or ":" in name or name.startswith("/"):
                 continue
-            if name=="LICENSE" or name.startswith(("Truthordare/","Fadian/","Tarot/","Reborn/","Fortune/","McFish/","Wordle/","Nihongo/","Dish/","Handou/","Poker/","Pig/","ChouXiangHua/")) and name.endswith((".db",".txt",".json")):
+            if name=="LICENSE" or name.startswith(("CpStory/","Truthordare/","Fadian/","Tarot/","Reborn/","Fortune/","McFish/","Wordle/","Nihongo/","Dish/","Handou/","Poker/","Pig/","ChouXiangHua/")) and name.endswith((".db",".txt",".json")):
                 dest = data / name
                 dest.parent.mkdir(exist_ok=True, parents=True)
                 dest.write_bytes(source.read(entry))
@@ -51,6 +51,12 @@ def query(db, sql):
     with closing(sqlite3.connect((data / db).resolve().as_uri() + "?mode=ro", uri=True)) as con:
         return [[(x or "").strip() for x in row] for row in con.execute(sql)]
 
+
+# A reviewed set of short, two-role scenes for all three offline builds.
+story_ids = (2, 7, 8, 21, 52, 87, 89, 92, 111, 117, 126, 148, 164, 169, 334, 342, 343, 426, 437, 465)
+stories = query("CpStory/cp.db", f"select story from cp_story where id in {story_ids} order by id")
+assert len(stories) == len(story_ids) and all("<攻>" in s and "<受>" in s for s, in stories)
+write("stories", [s for s, in stories])
 
 # Public, in-person prompts only. Preserve the original text, tips and tags.
 for name, ids in [

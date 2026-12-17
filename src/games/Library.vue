@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, shallowRef, computed, watch } from "vue";
-import init from "sql.js";
-import wasm from "sql.js/dist/sql-wasm.wasm?url";
-import { readFile, library, online } from "../material";
+import { cpTable, readTable } from "../tables";
+import { normalizeStory, castStory } from "../stories";
+import { library, online } from "../material";
 import { dateKey, pick, load, save } from "../core";
 const { id } = defineProps<{ id: string }>();
 const tables: Record<string, [string, string]> = {
@@ -13,7 +13,7 @@ const tables: Record<string, [string, string]> = {
     'select hitokoto,"from",from_who from hitokoto',
   ],
   xhstext: ["Xhstext/xhstext.db", "select text,label from all_texts"],
-  cpstory: ["CpStory/cp.db", "select story,gong,shou from cp_story"],
+  cpstory: [...cpTable],
   tiangou: ["Tiangou/tiangou.db", "select text from tiangou"],
   bookreview: ["BookReview/bookreview.db", "select bookreview from bookreview"],
   jptingroom: [
@@ -56,11 +56,6 @@ function draw() {
         : pick(pool.filter((x) => x !== current.value));
 }
 watch([tag, q], () => (current.value = undefined));
-async function sqlite() {
-  const response = await fetch(wasm);
-  if (!response.ok) throw Error();
-  return init({ wasmBinary: await response.arrayBuffer() });
-}
 let version = 0;
 async function open() {
   const n = ++version;
@@ -69,18 +64,8 @@ async function open() {
   rows.value = [];
   current.value = undefined;
   try {
-    const [SQL, data] = await Promise.all([sqlite(), readFile(file)]);
-    if (n !== version) return;
-    const db = new SQL.Database(new Uint8Array(await data.arrayBuffer()));
-    try {
-      if (n !== version) return;
-      db.exec("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON");
-      rows.value = db
-        .exec(sql)[0]
-        .values.map((row) => row.map((s) => String(s ?? "").trim()));
-    } finally {
-      db.close();
-    }
+    const data = await readTable(file, sql);
+    if (n === version) rows.value = data;
   } catch {
     if (n === version) error.value = true;
   } finally {
@@ -91,19 +76,8 @@ watch([library, online], open, { immediate: true });
 const text = computed(() => {
   const [s, x, y, z] = current.value || [];
   if (!s) return "";
-  if (id === "cpstory") {
-    const names = new Map([
-      ["<攻>", a.value],
-      ["<受>", b.value],
-      [x, a.value],
-      [y, b.value],
-    ]);
-    const pattern = [...names.keys()]
-      .filter(Boolean)
-      .map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-      .join("|");
-    return s.replace(new RegExp(pattern, "g"), (key) => names.get(key)!);
-  }
+  if (id === "cpstory")
+    return castStory(normalizeStory(current.value!), a.value, b.value);
   if (id === "funny") return s.replaceAll("%name", () => a.value);
   if (id === "hitokoto")
     return [s, x ? "——《" + x + "》" : "", y].filter(Boolean).join("\n");

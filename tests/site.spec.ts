@@ -239,6 +239,79 @@ test("Koharu preferences persist and picks remain configurable", async ({
   await click(page, "切换浅色");
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
+for (const channel of ["web", "bilibili", "douyin"]) {
+  test(
+    channel + " story casting, history and wheel groups",
+    async ({ page }) => {
+      await page.goto("/" + channel + "/#story");
+      const pool = page.getByLabel("故事库", { exact: true });
+      await expect(
+        page.locator('.game select[aria-label="第一位角色"] option'),
+      ).toHaveCount(24);
+      await expect(pool.locator("option[value=完整原库]")).toHaveCount(
+        channel === "web" ? 1 : 0,
+      );
+      await pool.selectOption("原库精选");
+      const story = page.locator(".tale h3");
+      const seen: string[] = [];
+      for (let i = 0; i < 20; i++) {
+        await click(page, i ? "再来一篇" : "生成故事");
+        const text = await story.innerText();
+        expect(text).toContain("橘猫");
+        expect(text).toContain("水獭");
+        expect(seen).not.toContain(text);
+        seen.push(text);
+      }
+      await click(page, "上一篇");
+      await expect(story).toHaveText(seen[18]);
+      await click(page, "下一篇");
+      await click(page, "交换角色");
+      await expect(story).not.toHaveText(seen[19]);
+      await click(page, "随机搭档");
+      await expect(page.getByLabel("第一位角色")).not.toHaveValue("水獭");
+      await pool.selectOption("谜团");
+      await expect(story).toHaveCount(0);
+      await page.goto("/" + channel + "/#wheel");
+      await click(page, "更多分组");
+      await expect(page.locator(".game button[aria-pressed]")).toHaveCount(16);
+      await click(page, "早餐");
+      await click(page, "收起分组");
+      const wheel = page.locator(".wheel span");
+      await expect(wheel).toHaveCount(8);
+      const prev = await wheel.allTextContents();
+      await click(page, "换一批");
+      expect(new Set([...prev, ...(await wheel.allTextContents())]).size).toBe(
+        16,
+      );
+      await expect(page.locator(".game textarea")).toHaveCount(
+        channel === "web" ? 1 : 0,
+      );
+    },
+  );
+}
+test("life steps and backtracking preserve old endings", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("playpocket:life-endings", "[0,7]"),
+  );
+  await page.goto("/web/#life");
+  const step = page.locator(".steps [aria-current=step]");
+  await expect(step).toContainText("选故事");
+  await click(page, "抽取身份");
+  await expect(step).toContainText("第一次选择");
+  await click(page, "拆开信");
+  await expect(step).toContainText("第二次选择");
+  await click(page, "上一步");
+  await click(page, "拆开信");
+  await click(page, "翻开未来");
+  await expect(page.locator(".game h3")).toContainText("重温结局");
+  await click(page, "换个选择");
+  await click(page, "写一本书");
+  await expect(page.locator(".game h3")).toContainText("新结局");
+  await expect(page.locator(".game summary")).toContainText("3 / 8");
+  await click(page, "重新出发");
+  await click(page, "上一步");
+  await expect(step).toContainText("选故事");
+});
 test("story paths and collection persist", async ({ page }) => {
   await page.goto("/web/#life");
   for (const [mode, first, lasts] of [
@@ -482,6 +555,12 @@ if (process.env.ZBPDATA_ZIP) {
     await click(page, "返回首页");
     await click(page, "全部");
     await expect(page.locator("article")).toHaveCount(solo.length);
+    await page.goto("/web/#story");
+    await page.getByLabel("故事库", { exact: true }).selectOption("完整原库");
+    await expect(page.locator(".game")).toContainText("原库 419 条");
+    await click(page, "生成故事");
+    await expect(page.locator(".tale h3")).not.toBeEmpty();
+    await expect(page.locator(".tale h3")).not.toContainText(/<攻>|<受>/);
     for (const [id, count] of Object.entries({
       kuji: 100,
       hitokoto: 1086,

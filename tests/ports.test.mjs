@@ -1,3 +1,10 @@
+import {
+  stories,
+  roles,
+  storyDeck,
+  castStory,
+  normalizeStory,
+} from "../src/stories.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -113,4 +120,30 @@ test("idiom opening clues cover the full dictionary without spelling out answers
     const clue = idiomHint(row);
     assert.ok(clue.length > 1 && !clue.includes(row[0]), row[0]);
   }
+});
+
+test("story decks use both roles and don't repeat across rounds", () => {
+  assert.equal(new Set(roles).size, 24);
+  assert.equal(stories.filter((s) => s.group === "原库精选").length, 20);
+  const texts = stories.map((s) => s.text);
+  assert.equal(new Set(texts).size, 50);
+  for (const text of texts) {
+    const out = castStory(text, "AAA", "BBB");
+    assert.ok(out.includes("AAA") && out.includes("BBB"), text);
+    assert.doesNotMatch(out, /<攻>|<受>/);
+  }
+  for (const last of texts) {
+    const deck = storyDeck([...texts, last], last);
+    assert.deepEqual(new Set(deck), new Set(texts));
+    assert.equal(deck.length, 50);
+    assert.notEqual(deck.at(-1), last);
+  }
+  assert.equal(
+    normalizeStory(["A+B 遇见了 A。", "A+B", "A"]),
+    "<攻> 遇见了 <受>。",
+  );
+  assert.equal(
+    castStory(normalizeStory(["<攻> ALL <受>", "ALL", "ALL"]), "<受>", "乙"),
+    "<受> ALL 乙",
+  );
 });

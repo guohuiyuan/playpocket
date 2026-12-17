@@ -1,152 +1,181 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
-import { pick, load, save } from "../core";
-const { id } = defineProps<{ id: string }>();
-const roles = ["橘猫", "小熊", "水獭", "白鸽", "狐狸", "小象", "海獭", "兔子"];
+import { computed, ref, shallowRef, watch } from "vue";
+import { pick } from "../core";
+import { library, online, connected } from "../material";
+import Pack from "../Pack.vue";
+import {
+  roles,
+  groups,
+  stories,
+  castStory,
+  normalizeStory,
+  storyDeck,
+} from "../stories";
+defineProps<{ restricted: boolean }>();
 const a = ref("橘猫"),
-  b = ref("水獭"),
-  text = ref(""),
-  stage = ref(0),
-  route = ref(0);
-const endings = [
-  ["逆行旅人", "你读了自己的未来，决定从最后一页开始冒险。"],
-  ["记忆收藏家", "你写下今天的故事，书架变成了通向家的阶梯。"],
-  ["天气园丁", "你种下一颗云种子，从此岛上每周五都下柠檬雨。"],
-  ["时间邮差", "你坐船飞过晚霞，把一封信送给昨天的自己。"],
-  ["月光修补师", "你救下一枚迷路的月亮，从此每逢月缺就去天上补一针。"],
-  ["回声船长", "你把海螺放到耳边，循着鲸歌找到了失落的港口。"],
-  ["星图画家", "你在夜空连起星星，画出一条小动物回家的路。"],
-  ["萤火灯塔", "你的灯照亮了整片森林，每天都有陌生旅人来讲睡前故事。"],
-];
-const choices = [
-  ["拆开信", "寄回去"],
-  ["翻开未来", "写一本书"],
-  ["种一朵云", "乘船远行"],
-  ["前往海边", "走进森林"],
-  ["捞起月亮", "拾起海螺"],
-  ["仰望星空", "点亮提灯"],
-];
-const mode = ref(0),
-  unlocked = ref(load<number[]>("life-endings", [])),
-  ending = ref(-1);
-function life() {
-  ending.value = -1;
-  text.value =
-    "你是" +
-    pick(["云朵港", "风车镇", "蓝莓岛", "月亮谷"]) +
-    "的" +
-    pick(["邮差", "修钟师", "小厨师", "画家"]) +
-    pick(roles) +
-    "。" +
-    (mode.value
-      ? "一颗流星划过夜空，留下两行发光的脚印。"
-      : "今早，一封来自明天的信飘进了你的窗户。");
-  stage.value = 1;
-}
-function act(side: number) {
-  if (stage.value === 1) {
-    route.value = side;
-    text.value += [
-      "你拆开信，里面是一张会发光的地图。顺着它，你找到一座水下图书馆。",
-      "你把信投回邮筒，邮筒却长出翅膀，带你飞到一座浮岛。",
-      "你来到海边，浪花里有一弯小小的月亮，沙滩上传来海螺的歌声。",
-      "你走进密林。星光落在树梢，萤火虫在提灯里闪烁。",
-    ][mode.value * 2 + side];
-  } else {
-    ending.value = mode.value * 4 + route.value * 2 + side;
-    text.value += endings[ending.value][1];
-    if (!unlocked.value.includes(ending.value)) {
-      unlocked.value.push(ending.value);
-      save("life-endings", unlocked.value);
-    }
+  b = ref("水獭");
+const category = ref("全部"),
+  full = computed(() => category.value === "完整原库");
+const raw = shallowRef<string[]>([]),
+  busy = ref(false),
+  error = ref(false),
+  reload = ref(0);
+const pool = computed(() =>
+  full.value
+    ? [...new Set(raw.value)]
+    : stories
+        .filter((s) => category.value === "全部" || category.value === s.group)
+        .map((s) => s.text),
+);
+const remaining = ref<string[]>([]),
+  history = ref<string[]>([]),
+  cursor = ref(-1);
+const current = computed(() => history.value[cursor.value]);
+const group = computed(() =>
+  full.value
+    ? "完整原库"
+    : stories.find((x) => x.text === current.value)?.group,
+);
+watch([library, online, full, reload], async (_, __, clear) => {
+  let live = true;
+  clear(() => (live = false));
+  raw.value = [];
+  busy.value = false;
+  error.value = false;
+  if (!full.value || !connected.value) return;
+  if (import.meta.env.MODE === "bilibili" || import.meta.env.MODE === "douyin")
+    return;
+  busy.value = true;
+  try {
+    const { readTable, cpTable } = await import("../tables");
+    const rows = await readTable(...cpTable);
+    if (!rows.length) throw Error();
+    if (live) raw.value = rows.map(normalizeStory);
+  } catch {
+    if (live) error.value = true;
+  } finally {
+    if (live) busy.value = false;
   }
-  stage.value++;
+});
+watch(pool, () => {
+  remaining.value = [];
+  history.value = [];
+  cursor.value = -1;
+});
+function next() {
+  if (!pool.value.length) return;
+  if (cursor.value < history.value.length - 1) {
+    cursor.value++;
+    return;
+  }
+  if (!remaining.value.length)
+    remaining.value = storyDeck(pool.value, current.value);
+  history.value.push(remaining.value.pop()!);
+  if (history.value.length > 100) history.value.shift();
+  cursor.value = history.value.length - 1;
 }
-watch([a, b], () => (text.value = ""));
-function story() {
-  const x = a.value,
-    y = b.value;
-  text.value = pick([
-    x +
-      "在" +
-      pick(["最后一班地铁上", "夜市的尽头", "下雨的码头"]) +
-      "捡到一把伞。伞柄上刻着「只在晴天打开」。" +
-      y +
-      "拉开它，伞里落下了一场流星雨。",
-    y +
-      "每天给" +
-      x +
-      "寄一张白纸。直到下雪那天，" +
-      x +
-      "把信举到壁炉前，一整年的晚霞慢慢显影。",
-    x +
-      "和" +
-      y +
-      "开了一家只在梦里营业的面包店。今天唯一的客人是月亮，它打包了两枚星星味的可颂。",
-    x + "比约定早到了十年。十年后" + y + "推开门，桌上的茶刚好凉到可以入口。",
-  ]);
+function swap() {
+  [a.value, b.value] = [b.value, a.value];
+}
+function randomPair() {
+  const first = pick(roles.filter((x) => x !== a.value));
+  const second = pick(roles.filter((x) => x !== first && x !== b.value));
+  a.value = first;
+  b.value = second;
+  if (!current.value) next();
 }
 </script>
 <template>
-  <template v-if="id === 'life'">
-    <div class="row" v-if="!stage || stage === 3">
-      <button
-        v-for="(title, i) in ['明日来信', '流星之夜']"
-        :class="{ on: mode === i }"
-        @click="
-          mode = i;
-          stage = 0;
-          text = '';
-          ending = -1;
-        "
-      >
-        {{ title }}
+  <div class="row cast">
+    <select v-model="a" aria-label="第一位角色">
+      <option v-for="r in roles" :disabled="r === b">{{ r }}</option>
+    </select>
+    <button aria-label="交换角色" @click="swap()">⇄</button>
+    <select v-model="b" aria-label="第二位角色">
+      <option v-for="r in roles" :disabled="r === a">{{ r }}</option>
+    </select>
+    <button @click="randomPair">随机搭档</button>
+  </div>
+  <div class="row">
+    <label
+      >故事库
+      <select v-model="category" aria-label="故事库">
+        <option value="全部">内置全部 · {{ stories.length }} 篇</option>
+        <option v-for="name of groups" :value="name">
+          {{ name }} · {{ stories.filter((x) => x.group === name).length }} 篇
+        </option>
+        <option v-if="!restricted" value="完整原库">完整原库 · CP 短打</option>
+      </select></label
+    >
+  </div>
+  <template v-if="full">
+    <p class="hint">原库保留上游文案，部分涉及成人话题。</p>
+    <Pack story v-if="!connected && !restricted" />
+    <p v-else-if="busy">正在读取原库…</p>
+    <p v-else-if="error">
+      素材读取失败，仍可选择内置故事。 <button @click="reload++">重试</button>
+    </p>
+    <p v-else-if="raw.length" class="hint">
+      原库 {{ raw.length }} 条 · 去重后 {{ pool.length }} 篇
+    </p>
+  </template>
+  <template v-if="pool.length">
+    <div class="panel tale" aria-live="polite">
+      <template v-if="current">
+        <small>{{ group }} · {{ a }} 和 {{ b }}</small>
+        <h3>{{ castStory(current, a, b) }}</h3>
+      </template>
+      <template v-else>
+        <div class="large">📖</div>
+        <p>{{ a }} 和 {{ b }} 会遇见什么？</p>
+        <p class="hint" v-if="category === '全部'">
+          内置 30 篇故事和 20 篇原库精选
+        </p>
+      </template>
+    </div>
+    <div class="row">
+      <button v-if="cursor > 0" @click="cursor--">上一篇</button>
+      <button class="btn" @click="next">
+        {{
+          !current
+            ? "生成故事"
+            : cursor < history.length - 1
+              ? "下一篇"
+              : "再来一篇"
+        }}
       </button>
     </div>
-    <div class="panel">
-      <div class="large">{{ mode ? "🌠" : "🛶" }}</div>
-      <p>{{ text || "随机获得一个身份，试试不同的选择会通往哪里。" }}</p>
-      <h3 v-if="ending >= 0">结局 · {{ endings[ending][0] }}</h3>
-    </div>
-    <button v-if="stage === 0 || stage === 3" class="btn" @click="life">
-      {{ stage ? "重新出发" : "抽取身份" }}
-    </button>
-    <div v-else class="row">
-      <button
-        v-for="(x, i) of choices[mode * 3 + (stage === 1 ? 0 : 1 + route)]"
-        @click="act(i)"
-      >
-        {{ x }}
-      </button>
-    </div>
-    <details>
-      <summary>结局图鉴 · {{ unlocked.length }} / 8</summary>
-      <p v-for="(x, i) of endings">
-        {{ i + 1 }} · {{ unlocked.includes(i) ? x[0] : "尚未发现" }}
-      </p>
-    </details></template
-  >
-  <template v-else-if="id === 'story'"
-    ><div class="row">
-      <select v-model="a" aria-label="第一位角色">
-        <option v-for="r in roles">{{ r }}</option></select
-      >和<select v-model="b" aria-label="第二位角色">
-        <option v-for="r in roles">{{ r }}</option>
-      </select>
-    </div>
-    <div class="panel">
-      <h3>{{ a === b ? "换一位不同的搭档吧" : text || "他们会遇到什么？" }}</h3>
-    </div>
-    <button class="btn" :disabled="a === b" @click="story">
-      生成故事
-    </button></template
-  >
+    <p class="hint">
+      {{
+        current
+          ? remaining.length
+            ? "本轮还剩 " + remaining.length + " 篇"
+            : "本轮已读完，再抽将重新洗牌"
+          : "同一组故事抽完前不重复"
+      }}
+      · 换角色可重演故事
+    </p>
+  </template>
 </template>
 <style scoped>
-details {
-  margin-top: 24px;
+.tale {
+  padding: clamp(16px, 4vw, 30px);
 }
-summary {
-  cursor: pointer;
+.tale h3 {
+  font-size: clamp(17px, 2.2vw, 21px);
+  line-height: 1.9;
+  font-weight: 500;
+  text-align: left;
+  white-space: pre-line;
+  max-width: 28em;
+  margin: 14px auto 0;
+}
+.tale small {
+  color: var(--accent);
+  font-weight: bold;
+  letter-spacing: 0.06em;
+}
+.cast select {
+  min-width: 86px;
 }
 </style>

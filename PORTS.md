@@ -66,11 +66,11 @@
 | [chat](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/chat) | `ac` 本机空调和白噪音 |
 | [chatcount](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/chatcount) | 依赖群事件、身份、计时或共享状态，未实现 |
 | [chess](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/chess) | `chess` 同屏棋局 |
-| [choose](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/choose) | `wheel` 候选转盘，支持“还是”分隔 |
+| [choose](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/choose) | `wheel` 16 组候选转盘，可换一批，网页版支持“还是”分隔 |
 | [chouxianghua](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/chouxianghua) | `symbols` 本地谐音表情字典 |
 | [chrev](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/chrev) | `text` 英文字母翻转 |
 | [coser](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/coser) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
-| [cpstory](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/cpstory) | `cpstory` 读取原 SQLite 库，需连接素材 |
+| [cpstory](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/cpstory) | `cpstory` 读取原 SQLite 库，需连接素材。`story` 内置 20 篇原库精选，网页版可选完整原库并去重抽取 |
 | [crypter](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/crypter) | 尚可探索本地改编或需要补充离线资料，未实现 |
 | [curse](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/curse) | 依赖群事件、身份、计时或共享状态，未实现 |
 | [dailynews](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/dailynews) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
