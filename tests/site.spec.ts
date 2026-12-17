@@ -31,16 +31,22 @@ for (const channel of ["web", "bilibili", "douyin"]) {
     await page.goto("/" + channel + "/");
     const items = catalog.filter(
       (x) =>
-        channel === "web" ||
-        ![
-          "text",
-          "words",
-          "poster",
-          "photo",
-          "lots",
-          "tarot",
-          "today",
-        ].includes(x.id),
+        x.component !== "Library" &&
+        (channel === "web" ||
+          ![
+            "text",
+            "words",
+            "poster",
+            "photo",
+            "lots",
+            "tarot",
+            "today",
+            "anotherfortune",
+            "pig",
+            "fadian",
+            "symbols",
+            "reborn",
+          ].includes(x.id)),
     );
     await expect(page.locator("article")).toHaveCount(9);
     if (channel !== "web")
@@ -168,7 +174,7 @@ for (const channel of ["web", "bilibili", "douyin"]) {
           case "poster":
           case "photo":
             if (x.id === "photo") {
-              await page.locator("input[type=file]").setInputFiles({
+              await page.locator(".game input[type=file]").setInputFiles({
                 name: "test.png",
                 mimeType: "image/png",
                 buffer: await page.screenshot(),
@@ -199,7 +205,9 @@ test("favorites hidden persistence and search", async ({ page }) => {
   await click(page, "完成");
   await page.reload();
   await click(page, "全部");
-  await expect(page.locator("article")).toHaveCount(23);
+  await expect(page.locator("article")).toHaveCount(
+    catalog.filter((x) => x.component !== "Library").length - 1,
+  );
   await page.getByRole("searchbox").fill("成语");
   await expect(page.locator("article")).toHaveCount(1);
 });
@@ -255,13 +263,19 @@ test("story paths and collection persist", async ({ page }) => {
 });
 test("daily challenge resumes after practice and reload", async ({ page }) => {
   await page.goto("/web/#idiom");
-  await page.locator("form input").fill("天天向上");
+  await page.locator("form input").fill("画蛇添足");
   await click(page, "提交");
+  await expect(page.locator(".line small")).toHaveCount(4);
   await click(page, "自由练习");
   await expect(page.locator(".line")).toHaveCount(1);
   await page.reload();
   await expect(page.locator(".line")).toHaveCount(2);
-  await expect(page.locator(".line").first()).toHaveText("天天向上");
+  await expect(page.locator(".line").first().locator("b")).toHaveText([
+    "画",
+    "蛇",
+    "添",
+    "足",
+  ]);
 });
 test("memory levels, completion and personal best", async ({ page }) => {
   await page.goto("/web/#memory");
@@ -322,3 +336,144 @@ test("restore fish inventory and sell old catches", async ({ page }) => {
   await click(page, "升级 · 10 金币");
   await expect(page.getByText(/鱼竿 Lv.2.*金币 0/)).toBeVisible();
 });
+test("Playground games honor turns, scores, cat state and vote privacy", async ({
+  page,
+}) => {
+  await page.goto("/web/#party");
+  await click(page, "真心话");
+  await expect(page.locator(".panel h3")).not.toBeEmpty();
+  await click(page, "挑战完成");
+  await expect(page.locator(".panel")).toContainText("玩家 2");
+  await click(page, "大冒险");
+  await click(page, "饶恕");
+  await expect(page.locator(".panel")).toContainText("玩家 3");
+  await page.goto("/web/#dicejar");
+  await click(page, "蓝方掷骰");
+  await click(page, "红方掷骰");
+  await expect(page.locator(".panel h3")).toContainText("对");
+  await page.goto("/web/#coins");
+  for (const n of [0, 2, 1]) await click(page, n + " 枚");
+  await expect(page.locator(".panel p")).toHaveCount(3);
+  await page.goto("/web/#rsc");
+  await click(page, "布");
+  await expect(page.locator(".panel h3")).toHaveText(/赢|平手/);
+  await page.goto("/web/#roulette");
+  await page.getByText("戳一下").waitFor();
+  for (let i = 0; i < 6 && (await page.getByText("戳一下").isVisible()); i++)
+    await click(page, "戳一下");
+  await expect(page.locator(".panel h3")).toContainText("抽中");
+  await page.goto("/web/#vote");
+  await page.locator(".game textarea").fill("猫还是狗还是猫");
+  await click(page, "开始投票");
+  for (const [i, s] of ["猫", "狗", "猫"].entries()) {
+    if (i > 0) await click(page, "轮到我了");
+    await click(page, s);
+    if (i === 0) await expect(page.locator(".panel")).not.toContainText("猫");
+  }
+  await expect(page.locator(".panel p").first()).toContainText(/猫\s*2 票/);
+  await page.goto("/web/#cybercat");
+  await click(page, "布偶猫");
+  await click(page, "喂猫");
+  await click(page, "逗猫");
+  await click(page, "猫猫 PK");
+  await click(page, "猫猫打工");
+  await page.reload();
+  await expect(page.locator(".game")).toContainText("分钟下班");
+});
+test("local dictionaries, equipment, original spreads, and name templates", async ({
+  page,
+}) => {
+  await page.goto("/web/#word");
+  await page.getByLabel("猜词").fill("zzzzz");
+  await click(page, "提交");
+  await expect(page.getByRole("status")).toContainText("不扣次数");
+  await click(page, "7 字母");
+  await expect(page.locator(".panel")).toContainText("649");
+  await page.goto("/web/#jp");
+  await page.locator(".game summary").first().click();
+  await page.getByLabel("查语法").fill("あっての");
+  await expect(page.locator(".game details")).not.toHaveCount(1);
+  await page.goto("/web/#tarot");
+  await page.getByLabel("牌阵").selectOption("六芒星");
+  await click(page, "抽取牌阵");
+  await expect(page.locator(".spread strong")).toHaveCount(7);
+  expect(
+    new Set(
+      (await page.locator(".spread strong").allTextContents()).map(
+        (x) => x.split(" · ")[0],
+      ),
+    ).size,
+  ).toBe(7);
+  await page.goto("/web/#fadian");
+  await page.getByLabel("昵称").fill("测试名");
+  await click(page, "开始发癫");
+  await expect(page.locator(".panel")).toContainText("测试名");
+  await page.goto("/web/#mcfish");
+  await click(page, "10 连钓");
+  await expect(page.locator(".game")).toContainText("耐久 20 / 30");
+  await page.reload();
+  await expect(page.locator(".game")).toContainText("今日 10 / 50");
+  await click(page, "全部图鉴");
+  await expect(page.locator(".bag .panel")).toHaveCount(29);
+});
+
+if (process.env.ZBPDATA_ZIP) {
+  test("original ZIP, all eight SQLite datasets and original image slots", async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    await page.goto("/web/#pig");
+    await page
+      .locator(".game input[type=file]")
+      .setInputFiles(process.env.ZBPDATA_ZIP!);
+    const images = async (n: number) => {
+      const imgs = page.locator(".game img.original");
+      await expect(imgs).toHaveCount(n);
+      await imgs.evaluateAll(async (nodes) =>
+        Promise.all(nodes.map((n) => (n as HTMLImageElement).decode())),
+      );
+    };
+    await page.getByLabel("搜索猪猪").fill("1");
+    await images(1);
+    await click(page, "返回首页");
+    await click(page, "全部");
+    await expect(page.locator("article")).toHaveCount(catalog.length);
+    for (const [id, count] of Object.entries({
+      kuji: 100,
+      hitokoto: 1086,
+      funny: 140,
+      xhstext: 632,
+      cpstory: 419,
+      tiangou: 280,
+      bookreview: 12253,
+      jptingroom: 1802,
+    })) {
+      await page.goto("/web/#" + id);
+      await expect(page.locator(".game")).toContainText(
+        "原库共 " + count + " 条",
+        { timeout: 15000 },
+      );
+      await page.locator(".game button.btn").click();
+      await expect(page.locator(".game .panel")).not.toBeEmpty();
+    }
+    await page.goto("/web/#tarot");
+    await click(page, "抽三张牌");
+    await images(3);
+    await page.goto("/web/#poker");
+    await click(page, "原版 54 张");
+    await click(page, "抽扑克");
+    await images(1);
+    await page.goto("/web/#today");
+    await click(page, "打开今日心情卡");
+    await images(1);
+    const themes = page.getByLabel("御签主题");
+    await expect(themes.locator("option")).toHaveCount(20);
+    for (let i = 1; i < 20; i++) {
+      await themes.selectOption({ index: i });
+      await images(1);
+    }
+    await page.goto("/web/#mcfish");
+    await click(page, "全部图鉴");
+    await images(30);
+  });
+}

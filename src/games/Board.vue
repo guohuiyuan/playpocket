@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from "vue";
 import { Chess } from "chess.js";
+import { connected } from "../material";
+import Original from "../Original.vue";
+import files from "../packs/poker.json";
 import { shuffle } from "../core";
 defineProps<{ id: string }>();
 const deck = () =>
@@ -13,6 +16,22 @@ const deck = () =>
   );
 const cards = ref(deck()),
   history = ref<string[]>([]);
+const original = ref(false),
+  photo = ref("");
+function filename(s: string) {
+  return (
+    s.slice(1) +
+    ["spade", "heart", "club", "diamond"]["♠♥♣♦".indexOf(s[0])] +
+    ".jpg"
+  );
+}
+const shown = computed(() =>
+  original.value
+    ? photo.value
+    : history.value.length
+      ? filename(history.value[0])
+      : "",
+);
 const chess = new Chess(),
   board = shallowRef(chess.board().flat()),
   selected = ref(""),
@@ -63,30 +82,50 @@ const spots = computed(() =>
 </script>
 <template>
   <template v-if="id === 'poker'"
-    ><p>一副 52 张 · 剩余 {{ cards.length }} 张</p>
-    <div
-      class="card"
-      :style="{ color: /[♥♦]/.test(history[0]) ? '#cf4b4b' : '' }"
-    >
-      {{ history[0] || "♠" }}
-    </div>
-    <div class="row">
-      <button
-        class="btn"
-        :disabled="!cards.length"
-        @click="history.unshift(cards.pop()!)"
-      >
-        抽一张</button
-      ><button
-        @click="
-          cards = deck();
-          history = [];
-        "
-      >
-        重新洗牌
+    ><div v-if="connected" class="row">
+      <button :class="{ on: !original }" @click="original = false">
+        经典 52 张</button
+      ><button :class="{ on: original }" @click="original = true">
+        原版 54 张
       </button>
     </div>
-    <p>已抽出 {{ history.join(" ") }}</p></template
+    <Original v-if="connected && shown" :path="'Poker/' + shown" :alt="shown" />
+    <template v-if="original"
+      ><p>含双王 · 每次独立抽取</p>
+      <button
+        class="btn"
+        @click="photo = files[Math.floor(Math.random() * files.length)]"
+      >
+        抽扑克
+      </button></template
+    >
+    <template v-else
+      ><p>一副 52 张 · 剩余 {{ cards.length }} 张</p>
+      <div
+        v-if="!connected || !shown"
+        class="card"
+        :style="{ color: /[♥♦]/.test(history[0]) ? '#cf4b4b' : '' }"
+      >
+        {{ history[0] || "♠" }}
+      </div>
+      <div class="row">
+        <button
+          class="btn"
+          :disabled="!cards.length"
+          @click="history.unshift(cards.pop()!)"
+        >
+          抽一张</button
+        ><button
+          @click="
+            cards = deck();
+            history = [];
+          "
+        >
+          重新洗牌
+        </button>
+      </div>
+      <p>已抽出 {{ history.join(" ") }}</p></template
+    ></template
   >
   <template v-else
     ><p>{{ notice }} · 点击棋子，再选择落点</p>

@@ -1,5 +1,15 @@
 {
   "featured": "fishing",
-  "picks": ["idiom", "memory", "pitch", "life", "emoji", "wheel", "chess", "word", "music"],
+  "picks": [
+    "idiom",
+    "cybercat",
+    "pitch",
+    "party",
+    "mcfish",
+    "memory",
+    "dicejar",
+    "word",
+    "music"
+  ],
   "disabled": []
 }

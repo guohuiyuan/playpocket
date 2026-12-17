@@ -36,13 +36,30 @@ import {
   type Config,
   type Item,
 } from "./core";
+import Pack from "./Pack.vue";
+import { mount, connected } from "./material";
 import Art from "./Art.vue";
 import Wave from "./koharu/Wave.vue";
 const restricted =
   import.meta.env.MODE === "bilibili" || import.meta.env.MODE === "douyin";
+if (
+  !restricted &&
+  ["localhost", "127.0.0.1"].includes(location.hostname) &&
+  new URLSearchParams(location.search).has("local")
+)
+  mount();
 const modules =
   import.meta.env.MODE === "bilibili" || import.meta.env.MODE === "douyin"
-    ? import.meta.glob(["./games/*.vue", "!./games/Tools.vue"])
+    ? import.meta.glob([
+        "./games/*.vue",
+        "!./games/Tools.vue",
+        "!./games/Library.vue",
+        "!./games/Pig.vue",
+        "!./games/Posts.vue",
+        "!./games/Cards.vue",
+        "!./games/Reborn.vue",
+        "!./games/Symbols.vue",
+      ])
     : import.meta.glob("./games/*.vue");
 const pages = Object.fromEntries(
   Object.entries(modules).map(([k, v]) => [
@@ -59,8 +76,14 @@ const route = ref(location.hash.slice(1)),
   fav = ref(load<string[]>("fav", [])),
   hidden = ref(load<string[]>("hidden", [])),
   recent = ref(load<string[]>("recent", []));
-const all = computed(() => resolveItems(config.value)),
-  visible = computed(() => resolveItems(config.value, hidden.value));
+const available = (items: Item[]) =>
+  items.filter(
+    (x) =>
+      !!pages[x.component] &&
+      (x.component !== "Library" || (!restricted && connected.value)),
+  );
+const all = computed(() => available(resolveItems(config.value))),
+  visible = computed(() => available(resolveItems(config.value, hidden.value)));
 const current = computed(() => visible.value.find((x) => x.id === route.value));
 const feature = computed(
   () =>
@@ -280,6 +303,20 @@ onUnmounted(() => window.removeEventListener("hashchange", change));
       </div>
       <section class="game" :style="{ '--tint': current.bg }">
         <h1>{{ current.name }}</h1>
+        <Pack
+          v-if="
+            !restricted &&
+            !connected &&
+            [
+              'pig',
+              'mcfish',
+              'tarot',
+              'today',
+              'poker',
+              'anotherfortune',
+            ].includes(current.id)
+          "
+        />
         <component
           :is="pages[current.component]"
           :key="current.id"
@@ -362,8 +399,7 @@ onUnmounted(() => window.removeEventListener("hashchange", change));
                 <Art :id="item.id" />
               </div>
               <div class="info">
-                <b>{{ item.name }}</b
-                ><span>{{ item.desc }}</span>
+                <b>{{ item.name }}</b><span>{{ item.desc }}</span>
               </div>
             </button>
             <button
@@ -425,6 +461,7 @@ onUnmounted(() => window.removeEventListener("hashchange", change));
     <label class="motion"
       ><input type="checkbox" v-model="motion" /> 波浪、樱花与主题动效</label
     >
+    <Pack v-if="!restricted" />
     <p>选择在本机显示的玩法</p>
     <div class="options">
       <button

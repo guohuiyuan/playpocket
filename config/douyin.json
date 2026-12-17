@@ -1,1 +1,16 @@
-{"disabled":["text","words","poster","photo","lots","tarot","today"]}
+{
+  "disabled": [
+    "text",
+    "words",
+    "poster",
+    "photo",
+    "lots",
+    "tarot",
+    "today",
+    "anotherfortune",
+    "pig",
+    "fadian",
+    "symbols",
+    "reborn"
+  ]
+}

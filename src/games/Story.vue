@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { pick, shuffle, load, save, dateKey } from "../core";
+import { pick, load, save } from "../core";
 const { id } = defineProps<{ id: string }>();
 const roles = ["橘猫", "小熊", "水獭", "白鸽", "狐狸", "小象", "海獭", "兔子"];
 const a = ref("橘猫"),
@@ -86,47 +86,6 @@ function story() {
     x + "比约定早到了十年。十年后" + y + "推开门，桌上的茶刚好凉到可以入口。",
   ]);
 }
-const cards = [
-  "旅人 起步",
-  "魔术师 创造",
-  "女祭司 倾听",
-  "皇后 滋养",
-  "皇帝 秩序",
-  "教皇 学习",
-  "恋人 选择",
-  "战车 勇气",
-  "力量 坚持",
-  "隐者 独处",
-  "命运之轮 转折",
-  "正义 平衡",
-  "倒吊人 换个角度",
-  "死神 告别",
-  "节制 适度",
-  "恶魔 束缚",
-  "高塔 改变",
-  "星星 希望",
-  "月亮 想象",
-  "太阳 活力",
-  "审判 回望",
-  "世界 完成",
-];
-const spread = ref<string[]>([]),
-  lines = [
-    "给日落留十分钟，今天就不算白过。",
-    "把最小的一件事做完，再奖励自己一首歌。",
-    "今天适合慢一点，路边的树刚好换了颜色。",
-    "给好久不见的人发一句问候。",
-    "听一张新专辑，走一条没走过的小路。",
-    "带上水杯，去公园找一块有树荫的长椅。",
-    "为自己做一顿喜欢的饭。",
-    "把那个好点子写在纸上，明天再来看。",
-  ];
-function daily() {
-  const d = dateKey(),
-    old = load("daily", { date: "", line: "" });
-  text.value = old.date === d ? old.line : pick(lines);
-  save("daily", { date: d, line: text.value });
-}
 </script>
 <template>
   <template v-if="id === 'life'">
@@ -182,29 +141,6 @@ function daily() {
       生成故事
     </button></template
   >
-  <template v-else-if="id === 'tarot'"
-    ><p>抽取三个故事关键词，试着把它们串成一段冒险。</p>
-    <div class="spread">
-      <div v-for="(part, i) in ['开端', '转折', '结局']">
-        <p>{{ part }}</p>
-        <strong>{{ spread[i]?.split(" ")[0] || "✦" }}</strong>
-        <p>{{ spread[i]?.split(" ")[1] }}</p>
-      </div>
-    </div>
-    <button class="btn" @click="spread = shuffle(cards).slice(0, 3)">
-      抽三张牌
-    </button></template
-  >
-  <template v-else
-    ><div class="panel">
-      <p>{{ dateKey() }}</p>
-      <div class="large">🌤️</div>
-      <h3>{{ text || "今天，给自己一点时间" }}</h3>
-    </div>
-    <button v-if="!text" class="btn" @click="daily">
-      打开今日心情卡
-    </button></template
-  >
 </template>
 <style scoped>
 details {
@@ -212,30 +148,5 @@ details {
 }
 summary {
   cursor: pointer;
-}
-.spread {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin: 30px 0;
-}
-.spread div {
-  width: 30%;
-  max-width: 130px;
-  min-height: 155px;
-  border-radius: 12px;
-  background: #493975;
-  color: #ffdc92;
-  box-shadow:
-    inset 0 0 0 4px #514887,
-    inset 0 0 0 5px #e5c58d;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.spread div p {
-  color: white;
-  font-size: 13px;
 }
 </style>

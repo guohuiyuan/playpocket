@@ -1,5 +1,17 @@
 <script setup lang="ts">
 import {
+  Cat,
+  MessageCircleQuestion,
+  Coins,
+  Hand,
+  PartyPopper,
+  Vote,
+  Mail,
+  Sparkles,
+  PiggyBank,
+  Fish,
+  Globe,
+  Laugh,
   Dices,
   Music2,
   Hourglass,
@@ -20,6 +32,18 @@ import {
 } from "lucide-vue-next";
 defineProps<{ id: string }>();
 const icons: Record<string, unknown> = {
+  cybercat: Cat,
+  party: MessageCircleQuestion,
+  coins: Coins,
+  rsc: Hand,
+  roulette: PartyPopper,
+  vote: Vote,
+  fadian: Mail,
+  anotherfortune: Sparkles,
+  pig: PiggyBank,
+  mcfish: Fish,
+  reborn: Globe,
+  symbols: Laugh,
   lots: Ticket,
   music: Music2,
   time: Hourglass,

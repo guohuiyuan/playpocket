@@ -1,0 +1,98 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import {
+  diceScore,
+  coinScore,
+  rscScore,
+  voteChoices,
+  weighted,
+} from "../src/rules.ts";
+import { fresh, cast, drop, items, imageFor } from "../src/fish.ts";
+const pack = (n) => JSON.parse(readFileSync("src/packs/" + n + ".json"));
+const data = (n) =>
+  JSON.parse(gunzipSync(readFileSync("public/zbp/" + n + ".bin")));
+test("Playground scores, vote syntax, weighted boundaries", () => {
+  assert.deepEqual(
+    [diceScore(1, 6), diceScore(3, 3), diceScore(4, 2)],
+    [-20, 0, 8],
+  );
+  assert.deepEqual(
+    [coinScore(4, 4), coinScore(2, 4), coinScore(0, 4)],
+    [40, 20, -10],
+  );
+  for (let i = 0; i < 3; i++)
+    assert.deepEqual(
+      [rscScore(i, i), rscScore(i, (i + 2) % 3), rscScore(i, (i + 1) % 3)],
+      [0, 1, -1],
+    );
+  assert.deepEqual(voteChoices("猫还是狗还是猫， 狐狸"), ["猫", "狗", "狐狸"]);
+  assert.equal(weighted([{ weight: 2 }, { weight: 1 }], 0.8).weight, 1);
+  assert.equal(pack("regions").length, 226);
+});
+test("McFish thresholds, drops, equipment, limited daily casts", () => {
+  const s = fresh();
+  assert.equal(items.length, 29);
+  assert.deepEqual(
+    [0, 30, 34, 35, 60].map((n) => drop(s, n, 0)),
+    ["海草", "木竿", "诱钓", "鳕鱼", "赛博空气"],
+  );
+  assert.equal(imageFor("净化书"), "McFish/book.png");
+  cast(s, 50);
+  assert.equal(s.used, 30);
+  assert.equal(s.life, 0);
+  s.rod = "三叉戟";
+  s.life = 301;
+  assert.equal(
+    Object.values(cast(s, 50)).reduce((a, b) => a + b, 0),
+    60,
+  );
+  assert.equal(s.used, 50);
+  assert.deepEqual(cast(s, 1), {});
+  s.date = "2000-1-1";
+  s.pet = true;
+  s.bag.鳕鱼 = 3;
+  cast(s, 1);
+  assert.equal(s.used, 1);
+  assert.equal(s.life, 281);
+});
+test("both decks can be paired by name despite missing ID 35", () => {
+  const norm = (s) =>
+    s.split("(")[0].replace("皇后", "王后").replace("节欲", "节制");
+  const deck = pack("tarot");
+  assert.equal(new Set(deck.map((x) => x[3])).size, 78);
+  assert.deepEqual(
+    deck.map((x) => norm(x[0])).sort(),
+    pack("another")
+      .map((x) => norm(x.name))
+      .sort(),
+  );
+  for (const [k, n] of Object.entries({
+    poker: 54,
+    pig: 1160,
+    fortune: 106,
+    themes: 20,
+    action: 12,
+    question: 31,
+  }))
+    assert.equal(pack(k).length, n);
+});
+test("full source dictionaries and compressed data", () => {
+  const words = data("word");
+  assert.deepEqual(
+    words.map((x) => x.map((y) => y.length)),
+    [
+      [764, 15918],
+      [757, 29874],
+      [649, 41998],
+    ],
+  );
+  assert.equal(data("jp").length, 739);
+  assert.equal(data("dish").length, 220);
+  const idioms = data("idiom");
+  assert.equal(idioms.length, 22027);
+  assert.ok(
+    idioms.every((x) => x[0].length === 4 && x[1].split(" ").length === 4),
+  );
+});

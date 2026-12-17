@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, onUnmounted } from "vue";
+import { computed, ref, watchEffect, shallowRef, onUnmounted } from "vue";
 import { pick, shuffle, grade } from "../core";
-import { english, jp, idioms } from "../data";
+import { dataset } from "../datasets";
+import { idioms } from "../data";
 import { puzzleIndex } from "../play";
 import { dateKey, load, save } from "../core";
 import { tone } from "../audio";
@@ -10,13 +11,53 @@ const length = ref(5),
   word = id === "word",
   idiom = id === "idiom",
   guess = word || idiom;
+const entries = shallowRef<string[][]>([]),
+  english = shallowRef<[string[], string[]][]>([]),
+  hints = ref(restricted);
+const ready = ref(!guess && id !== "jp"),
+  failed = ref(false),
+  jpSearch = ref("");
+const answers = computed(() =>
+  word ? english.value[length.value - 5][0].map((x) => [x]) : entries.value,
+);
+const dict = computed(
+  () =>
+    new Set(
+      word
+        ? english.value[length.value - 5].flat()
+        : entries.value.map((x) => x[0]),
+    ),
+);
+const pronunciation = computed(
+  () => new Map(entries.value.map((x) => [x[0], x[1].split(" ")])),
+);
+function pinyinGrade(w: string, i: number) {
+  const target = pronunciation.value.get(answer.value)!,
+    part = pronunciation.value.get(w)?.[i];
+  return target[i] === part
+    ? "hit"
+    : part && target.includes(part)
+      ? "near"
+      : "";
+}
+const grammar = computed(() =>
+  entries.value
+    .filter((x) =>
+      x
+        .slice(0, 4)
+        .join(" ")
+        .toLowerCase()
+        .includes(jpSearch.value.trim().toLowerCase()),
+    )
+    .slice(0, 20),
+);
 const pitchMode = ref(0);
 const notes = ["C", "D", "E", "F", "G", "A", "B"];
 const rounds = ref<string[]>([]);
 const daily = ref(guess),
   today = ref(dateKey());
 const dailyKey = computed(
-  () => "puzzle-v1-" + id + "-" + (word ? length.value : 4),
+  () => "puzzle-v2-" + id + "-" + (word ? length.value : 4),
 );
 function storePuzzle() {
   if (daily.value)
@@ -33,10 +74,10 @@ const index = ref(0),
   played = ref(false),
   used = ref<string[]>([]);
 const pool = computed(() =>
-  word
-    ? english.filter((x) => x[0].length === length.value)
+  guess
+    ? answers.value
     : id === "jp"
-      ? jp
+      ? entries.value.filter((x) => x[1])
       : idioms,
 );
 const item = computed(() => pool.value.find((x) => x[0] === answer.value)!);
@@ -88,9 +129,11 @@ function question() {
     options.value = ["更高", "更低"];
     return;
   }
-  const list = pool.value
-    .map((x) => x[0])
-    .filter((x) => !used.value.includes(x));
+  const list = [
+    ...new Set(
+      pool.value.map((x) => x[0]).filter((x) => !used.value.includes(x)),
+    ),
+  ];
   answer.value = daily.value
     ? list[puzzleIndex(today.value, list.length)]
     : pick(list);
@@ -116,6 +159,7 @@ function question() {
 }
 function start() {
   stop();
+  hints.value = restricted;
   rounds.value = [];
   rows.value = [];
   score.value = 0;
@@ -130,7 +174,7 @@ function start() {
   }
 }
 function submit(s: string) {
-  const w = s.trim().toLowerCase();
+  const w = word ? s.trim().toLowerCase() : s;
   if (!w || done.value) return;
   if (guess) {
     if (
@@ -139,6 +183,10 @@ function submit(s: string) {
         : !/^[一-龥]{4}$/.test(w)
     ) {
       msg.value = word ? "请填写对应长度的英文字母" : "请输入四个汉字";
+      return;
+    }
+    if (!dict.value.has(w)) {
+      msg.value = "原词库里没有这个词，不扣次数";
       return;
     }
     if (rows.value.includes(w)) {
@@ -171,10 +219,26 @@ function advance() {
   index.value++;
   if (index.value < 5) question();
 }
-start();
+let retry: () => void;
+if (ready.value) start();
+else {
+  const request = dataset<string[][] | [string[], string[]][]>(id, (rows) => {
+    if (word) english.value = rows as [string[], string[]][];
+    else entries.value = rows as string[][];
+    start();
+    ready.value = true;
+  });
+  retry = request.retry;
+  // Forward network or decompression errors to the retry control.
+  watchEffect(() => {
+    failed.value = request.failed.value;
+  });
+}
 </script>
 <template>
-  <template v-if="guess">
+  <button v-if="failed" @click="retry">重新加载题库</button>
+  <p v-else-if="!ready">正在加载原版题库…</p>
+  <template v-else-if="guess">
     <div class="row">
       <button
         :class="{ on: daily }"
@@ -211,10 +275,18 @@ start();
       绿色位置正确，黄色位置不对
     </p>
     <div class="panel">
-      <p v-if="idiom">首字读音 {{ item[1].split(" ")[0] }} · {{ item[3] }}</p>
-      <p v-else>中文提示 · {{ item[1] }}</p>
+      <p v-if="idiom">
+        首字读音 {{ item[1].split(" ")[0] }} · {{ pool.length }} 条成语
+      </p>
+      <p v-if="idiom && rows.length >= 2">首字提示 · {{ answer[0] }}</p>
+      <p v-if="word">四级词库 · {{ pool.length }} 个单词</p>
       <div class="line" v-for="r of rows">
-        <b v-for="(mark, i) of grade(answer, r)" :class="mark">{{ r[i] }}</b>
+        <div v-for="(mark, i) of grade(answer, r)">
+          <small v-if="idiom" :class="pinyinGrade(r, i)">{{
+            pronunciation.get(r)?.[i]
+          }}</small
+          ><b :class="mark">{{ r[i] }}</b>
+        </div>
       </div>
       <div class="line" v-if="!done">
         <b v-for="n in answer.length">{{ entry[n - 1] || "·" }}</b>
@@ -229,10 +301,10 @@ start();
           aria-label="猜词"
         /><button class="btn">提交</button>
       </form>
-      <p class="hint">
-        点选候选答案{{ restricted ? "" : "，或直接输入，不限制词表" }}
-      </p>
-      <div class="row">
+      <button v-if="!restricted" @click="hints = !hints">
+        {{ hints ? "收起提示" : "查看候选词" }}
+      </button>
+      <div class="row" v-if="hints">
         <button
           v-for="w in options"
           :disabled="rows.includes(w)"
@@ -246,7 +318,9 @@ start();
       ><h3>
         {{ rows.includes(answer) ? "猜对了！" : "答案揭晓" }} {{ answer }}
       </h3>
-      <p>{{ item[1] }}</p>
+      <template v-if="idiom"
+        ><p v-for="line of item.slice(1)">{{ line }}</p></template
+      >
       <p v-if="daily">今日挑战已结束，明天再来！</p>
       <button
         class="btn"
@@ -305,7 +379,7 @@ start();
           :disabled="!!choice || (id === 'pitch' && !played)"
           @click="submit(opt)"
         >
-          {{ id === "jp" ? jp.find((x) => x[0] === opt)![1] : opt }}
+          {{ id === "jp" ? pool.find((x) => x[0] === opt)![1] : opt }}
         </button>
       </div>
       <p v-if="choice">
@@ -316,6 +390,12 @@ start();
         }}
         {{ id === "emoji" ? item[3] : "" }}
       </p>
+      <details v-if="id === 'jp' && choice">
+        <summary>接续、讲解与例句</summary>
+        <p style="white-space: pre-line; text-align: left">
+          {{ item.slice(2).join("\n") }}
+        </p>
+      </details>
       <button v-if="choice" class="btn" @click="advance">
         {{ index === 4 ? "查看成绩" : "下一题" }}
       </button>
@@ -327,6 +407,25 @@ start();
     <p v-for="(r, i) in rounds">{{ i + 1 }} · {{ r }}</p>
     <button class="btn" @click="start">再来一局</button>
   </div>
+  <details v-if="id === 'jp' && ready">
+    <summary>语法查询 · {{ entries.length }} 条</summary>
+    <input
+      v-if="!restricted"
+      v-model="jpSearch"
+      placeholder="语法、含义或 N1–N5"
+      aria-label="查语法"
+    /><select v-else v-model="jpSearch">
+      <option value="">全部</option>
+      <option v-for="i in 5">{{ "n" + i }}</option>
+    </select>
+    <p>显示前 20 条</p>
+    <details v-for="s in grammar">
+      <summary>{{ s[0] }}</summary>
+      <p style="white-space: pre-line; text-align: left">
+        {{ s.slice(1).join("\n") }}
+      </p>
+    </details>
+  </details>
   <p role="status">{{ msg }}</p>
 </template>
 <style scoped>
@@ -335,6 +434,19 @@ start();
   justify-content: center;
   gap: 4px;
   margin: 5px auto;
+}
+.line small {
+  display: block;
+  font-size: 13px;
+  border-radius: 5px;
+  padding: 3px 0;
+  margin-bottom: 3px;
+}
+.line div {
+  min-width: 48px;
+}
+.line div b {
+  width: 100%;
 }
 .line b {
   width: clamp(30px, 8vw, 46px);

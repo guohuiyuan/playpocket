@@ -2,7 +2,7 @@
 
 [打开网页](https://guohuiyuan.github.io/playpocket/) · [配置插件](public/plugins.json) · [构建记录](https://github.com/guohuiyuan/playpocket/actions) · [AGPL v3](LICENSE)
 
-一个单页的互动口袋。首页可以按分类找玩法、随机打开、收藏，或者通过右上角的管理按钮隐藏不常用的插件。所有玩法在浏览器执行，无账号、后端、远程 API 或第三方 CDN。静态资源通过同源 HTTP 加载。存档和偏好只保存在当前浏览器，清除站点数据会丢失进度。
+一个单页的互动口袋。首页可以按分类找玩法、随机打开、收藏，或者通过右上角的管理按钮隐藏不常用的插件。所有玩法在浏览器执行，无需账号和业务后端。默认只加载同源资源。可选的「在线原图」会从 GitHub 读取固定版本的上游静态文件。存档和偏好只保存在当前浏览器，清除站点数据会丢失进度。
 
 ![Astro Koharu 的春日封面](public/spring.webp)
 
@@ -27,8 +27,36 @@
 | 趣味测试 | 音感挑战 `pitch`、人生重开 `life`、灵感牌阵 `tarot`、每日一签 `today` |
 | 生活助手 | 今天吃什么 `dish`、幸运转盘 `wheel`、口袋空调 `ac`、下班倒计时 `time`、早晚打卡 `sleep`、抽签盒 `lots` |
 | 创作工具 | 迷你作曲家 `music`、双人故事机 `story`、趣味文字 `text`、本地词云 `words`、文字海报 `poster`、图片实验室 `photo` |
+| 新增小游戏 | 云养猫 `cybercat`、真心话大冒险 `party`、骰子壶 `dicejar`、猜硬币 `coins`、石头剪刀布 `rsc`、惊喜轮盘 `roulette`、像素钓鱼 `mcfish` |
+| 新增工具和趣味测试 | 同屏投票 `vote`、每日发癫 `fadian`、今日人品 `anotherfortune`、猪猪表情 `pig`、转生模拟 `reborn`、抽象话 `symbols` |
+| 连接素材后显示 | 浅草寺求签 `kuji`、一言 `hitokoto`、讲个笑话 `funny`、随机书评 `bookreview`、日语听力文稿 `jptingroom`、捧场有梗 `xhstext`、CP 短打 `cpstory`、舔狗日记 `tiangou` |
 
-部分灵感来自 [ZeroBot-Plugin](https://github.com/FloatTech/ZeroBot-Plugin)。项目以 Vue 3 和 TypeScript 重新实现单机玩法，不运行机器人，不使用上游图片包和数据库。初版内置小型自编题库，组件可独立替换。文字编码采用自定义格式，与机器人密文不互通。图像与文字均在本地处理。
+## 原版素材
+
+在网页右上角点 **插件管理**，选择以下任一方式。设置仅在当前页面有效。
+
+- **选择 ZIP** 直接打开 [FloatTech/zbpdata](https://github.com/FloatTech/zbpdata/tree/4a77ed75d66709f9109005cd669dc328c5c044c7) 的 `zbpdata-main.zip`。浏览器按需读取条目，文件不会上传。原图不转码，保留 GIF、正逆位图和主题内嵌压缩包。建议使用对应版本的原始 ZIP。
+- **在线原图** 从上述固定提交的 raw.githubusercontent.com 获取选中的图片、主题或资料库，适合没有 ZIP 的访客。请求只包含资源路径，不发出用户填写的名字、搜索词和存档。网络不可用时可以切回本地 ZIP。
+
+本机开发可在构建后运行 `npm run local`，打开 [原包模式](http://127.0.0.1:4174/web/?local=1)。开发服务器只监听本机，默认读取用户下载目录中的 `zbpdata-main.zip`，自定义路径用 `npm run local -- "path/to/zbpdata-main.zip"`。此模式按 HTTP Range 读取素材，无需复制压缩包。普通静态站不需要运行此服务。
+
+| 内容 | 覆盖范围 |
+|---|---|
+| 图片 | 猪猪 1,160 张，塔罗正逆位 156 张，扑克牌 54 张，钓鱼物品图，御签 20 个主题共 843 张。未连接时可查猪猪索引，其他玩法可用文字或简化画面。 |
+| 随网页打包 | 22,027 条四字成语，2,170 个四级答案，87,790 条按长度分组的英文词条，739 条日语语法，220 道菜谱，106 条签文，226 个转生地区，像素钓鱼 29 项物品等。 |
+| 按需读取 | 8 个原始 SQLite 文件在浏览器中只读打开。原库文案保留上游表达，可能含成人话题或冒犯性文字。进入书评首次下载约 17 MiB。 |
+
+[逐目录对照](PORTS.md) 记录主库 109 个目录和 Playground 29 个目录。保留原版素材和可移植规则，同屏玩法不接群钱包和 QQ 身份。局部改编包括钓鱼等待时间和商店、云养猫本机对手、投票传屏，以及部分聚会题目和发癫文案的筛选。成语和单词新版每日题使用新进度键，旧钓鱼和养成存档互相独立。文字编码是自定义格式。
+
+### 重新生成题库
+
+使用 Python 3.11+，备好上述 ZIP 和 [Playground 固定版本](https://github.com/FloatTech/ZeroBot-Plugin-Playground/tree/bd85512a5491232380817ff7b8aea150cf42ea2e) 源码目录。常规构建直接使用仓库内已生成的数据。
+
+```sh
+python scripts/import-data.py zbpdata-main.zip ZeroBot-Plugin-Playground
+```
+
+脚本从 ZIP 提取并转换所需的数据库、字典和 JSON，在 `public/zbp` 与 `src/packs` 生成前端数据。原包保持不变，大型图片和外部数据库不写入 Git。设置环境变量 `ZBPDATA_ZIP` 为原包绝对路径后执行 `npm run test:e2e` 可额外验证原图、全部主题与 8 个 SQLite 库。
 
 ## 调整首页
 
@@ -70,11 +98,11 @@ npm run preview
 
 | 构建产物 | 使用方式 |
 | --- | --- |
-| `dist/web/` | 24 款。GitHub Pages 从 main 的 Actions 工作流发布。 |
-| `dist/bilibili.zip` | 17 款。包根有 index.html，在 [Bilibili Toy](https://www.bilibili.com/toy/publish) 预览并按账号权限提交。 |
-| `dist/douyin/` 与 `dist/douyin.zip` | 17 款。通用竖屏 H5 输入产物，使用[抖音小站官方工具](https://creator.douyin.com/doubridge/sdk?tab=cli)继续转换及预览。 |
+| `dist/web/` | 默认 37 项，连接素材后共 45 项。GitHub Pages 从 main 的 Actions 工作流发布。 |
+| `dist/bilibili.zip` | 25 款。包根有 index.html，在 [Bilibili Toy](https://www.bilibili.com/toy/publish) 预览并按账号权限提交。 |
+| `dist/douyin/` 与 `dist/douyin.zip` | 25 款。通用竖屏 H5 输入产物，使用[抖音小站官方工具](https://creator.douyin.com/doubridge/sdk?tab=cli)继续转换及预览。 |
 
-渠道版共用一个首页，默认移除搜索框、自由文字输入、图片上传，以及部分题材和抽签功能。构建时排除 Tools 组件，强制禁用 text、words、poster、photo。自定义转盘改用预设候选项，猜词只提供点选。两个平台包都不接入账号、排行榜、云存档或站外跳转。平台审核、转换结果、包体上限、声音和存储能力须以对应平台的真机预览为准。CI 只向 GitHub Pages 部署，另外两个 H5 包作为工作流附件提供。
+渠道版共用一个首页，默认移除搜索框、自由文字输入、图片上传，以及部分题材和抽签功能。构建时排除原包加载器、SQLite 和仅网页使用的组件。自定义转盘改用预设候选项，猜词只提供点选。两个平台包都不接入账号、排行榜、云存档或站外跳转。平台审核、转换结果、包体上限、声音和存储能力须以对应平台的真机预览为准。CI 只向 GitHub Pages 部署，另外两个 H5 包作为工作流附件提供。
 
 ## 许可
 
