@@ -298,8 +298,11 @@ onUnmounted(() => window.removeEventListener("hashchange", change));
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="current">
       <div class="gamebar">
-        <button @click="go()"><ArrowLeft :size="18" />返回首页</button
-        ><button @click="toggle('fav', current.id)">
+        <button @click="go()"><ArrowLeft :size="18" />返回首页</button>
+        <strong class="short-title" aria-hidden="true">{{
+          current.name
+        }}</strong>
+        <button @click="toggle('fav', current.id)">
           <Heart :size="18" :fill="isFav(current) ? '#ff82a1' : 'none'" />{{
             isFav(current) ? "已收藏" : "收藏"
           }}
@@ -461,7 +464,7 @@ onUnmounted(() => window.removeEventListener("hashchange", change));
       ><template v-else>Astro Koharu</template> · AGPL v3
     </footer>
   </main>
-  <dialog ref="settings">
+  <dialog ref="settings" :class="{ restricted }">
     <div class="row">
       <h2>插件管理</h2>
       <button aria-label="关闭" @click="settings?.close()">

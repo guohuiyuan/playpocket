@@ -127,6 +127,8 @@ npm run preview
 | `dist/bilibili.zip` | 22 款。包根有 index.html，在 [Bilibili Toy](https://www.bilibili.com/toy/publish) 预览并按账号权限提交。 |
 | `dist/douyin/` 与 `dist/douyin.zip` | 22 款。通用竖屏 H5 输入产物，使用[抖音小站官方工具](https://creator.douyin.com/doubridge/sdk?tab=cli)继续转换及预览。 |
 
+在手机短窗口（宽度不超过 760px 且高度不超过 580px）中，首页自动压缩横幅并切换到三列卡片。玩法页固定顶部返回栏，长内容上下滚动。半屏与全屏切换会保留当前操作。构建后可用 `npx playwright test tests/half.spec.ts` 模拟视频页内嵌窗口并检查全部 Toy 玩法。
+
 渠道版共用一个首页，默认移除搜索框、自由文字输入、图片上传，以及部分题材和抽签功能。构建时排除原包加载器、SQLite 和仅网页使用的组件。自定义转盘改用预设候选项，猜词只提供点选。两个平台包都不接入账号、排行榜、云存档或站外跳转。平台审核、转换结果、包体上限、声音和存储能力须以对应平台的真机预览为准。CI 只向 GitHub Pages 部署，另外两个 H5 包作为工作流附件提供。
 
 ## 许可

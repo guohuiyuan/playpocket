@@ -259,9 +259,11 @@ function purify() {
       >
         {{ i === 1 ? "钓鱼" : i + " 连钓" }}
       </button>
-      <select aria-label="连钓次数" v-model.number="n">
-        <option v-for="i in 50" :value="i">{{ i }} 竿</option></select
-      ><button :disabled="busy" @click="fish(n)">自选连钓</button>
+      <span class="cast-custom"
+        ><select aria-label="连钓次数" v-model.number="n">
+          <option v-for="i in 50" :value="i">{{ i }} 竿</option></select
+        ><button :disabled="busy" @click="fish(n)">自选连钓</button></span
+      >
     </div>
     <p class="hint">
       上钩率 {{ 100 - chance.air }}% · 还差 {{ 75 - s.progress }} 次结算获净化书
@@ -525,6 +527,10 @@ function purify() {
   </fieldset>
 </template>
 <style scoped>
+.cast-custom {
+  display: inline-flex;
+  gap: inherit;
+}
 fieldset {
   border: 0;
   padding: 0;
