@@ -32,6 +32,13 @@ import {
 } from "lucide-vue-next";
 defineProps<{ id: string }>();
 const icons: Record<string, unknown> = {
+  wife: MessageCircleQuestion,
+  genshin: Sparkles,
+  emojimix: Smile,
+  moyucalendar: Sun,
+  shindan: Crown,
+  hyaku: Feather,
+  diana: NotebookPen,
   cybercat: Cat,
   party: MessageCircleQuestion,
   coins: Coins,

@@ -63,6 +63,9 @@ createServer(async (req, res) => {
         ".json": "application/json",
         ".wasm": "application/wasm",
         ".svg": "image/svg+xml",
+        ".jpg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
       }[extname(p)] || "application/octet-stream",
     );
     res.end(data);

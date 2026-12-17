@@ -103,7 +103,7 @@ Copyright respective authors and contributors. See LICENSE.txt and zbp/LICENSE.t
 The PlayPocket authors adapted the rules for local play, extracted subsets of
 the data tables and reformatted them as JSON and gzip on 2026-12-17.
 Conversion script and mapping at https://github.com/guohuiyuan/playpocket
-The external ZIP, illustrations and linked third-party works are not bundled.
+The original zbpdata ZIP and its game illustrations are not bundled.
 Third-party rights remain with their respective owners.
 
 === @zip.js/zip.js ===
@@ -204,3 +204,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+=== Additional material ===
+Ogura Hyakunin Isshu, text and kana via https://api.aoikujira.com/hyakunin/get2.php?fmt=json&download=yes
+Poet cards: Wikimedia Commons, Hyakuninisshu_001.jpg through Hyakuninisshu_100.jpg.
+Corresponding source image URLs are recorded in src/packs/poems.json.
+https://commons.wikimedia.org/wiki/File:Hyakuninisshu_001.jpg
+Emoji Kitchen combination images: Google, via https://www.gstatic.com/android/keyboard/emojikitchen/
+For public/mix/uLEFT_uRIGHT.png, use the date for LEFT from src/packs/emojidates.json and the path DATE/uLEFT/uLEFT_uRIGHT.png.
+Character and weapon names, and selected Diana texts: FloatTech/zbpdata, referenced above.
+Character and weapon illustrations are read only on request from the selected material source.
+Third-party imagery and trademarks remain with their respective holders.

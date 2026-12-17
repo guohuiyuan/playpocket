@@ -1,5 +1,7 @@
 {
   "disabled": [
+    "genshin",
+    "diana",
     "text",
     "words",
     "poster",

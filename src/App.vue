@@ -54,6 +54,8 @@ const modules =
         "./games/*.vue",
         "!./games/Tools.vue",
         "!./games/Library.vue",
+        "!./games/Essay.vue",
+        "!./games/Wish.vue",
         "!./games/Pig.vue",
         "!./games/Posts.vue",
         "!./games/Cards.vue",
@@ -310,6 +312,7 @@ onUnmounted(() => window.removeEventListener("hashchange", change));
             !connected &&
             [
               'pig',
+              'genshin',
               'mcfish',
               'tarot',
               'today',

@@ -50,6 +50,8 @@ for (const channel of ["web", "bilibili", "douyin"]) {
             "fadian",
             "symbols",
             "reborn",
+            "genshin",
+            "diana",
           ].includes(x.id)),
     );
     await expect(page.locator("article")).toHaveCount(9);
@@ -430,7 +432,7 @@ for (const channel of ["web", "bilibili", "douyin"]) {
       for (const id of hidden) {
         await page.goto("/" + channel + "/#" + id);
         await expect(page.locator("article")).toHaveCount(
-          channel === "web" ? 29 : 17,
+          channel === "web" ? 36 : 22,
         );
         await expect(page.locator("section.game")).toHaveCount(0);
       }
@@ -619,6 +621,21 @@ if (process.env.ZBPDATA_ZIP) {
     await page.goto("/web/#mcfish");
     await click(page, "全部图鉴");
     await images(30);
+    await page.goto("/web/#genshin");
+    await click(page, "原神十连");
+    await images(10);
+    await page.goto("/web/#wife");
+    await expect(page.locator(".crop img")).toHaveAttribute("src", /^blob:/);
+    await page
+      .locator(".crop img")
+      .evaluate((img: HTMLImageElement) => img.decode());
+    await page.goto("/web/#diana");
+    await click(page, "完整原库");
+    await expect(page.locator(".game")).toContainText("完整原库共 611 条");
+    await click(page, "随机小作文");
+    await expect(page.locator(".essay")).not.toBeEmpty();
+    await click(page, "发大病");
+    await expect(page.locator(".essay")).not.toBeEmpty();
   });
 }
 

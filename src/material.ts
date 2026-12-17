@@ -21,7 +21,7 @@ export const status = ref("");
 export const loading = ref(false);
 export const web =
   import.meta.env.MODE !== "bilibili" && import.meta.env.MODE !== "douyin";
-async function index(file?: Blob) {
+export async function index(file?: Blob) {
   if (!web) throw Error();
   const { ZipReader, BlobReader, HttpRangeReader } =
     await import("@zip.js/zip.js");
@@ -83,7 +83,9 @@ export async function readImage(
   entries = library.value,
   variation = 0,
 ): Promise<Blob> {
-  if (path.endsWith(".zip")) {
+  const [archive, entry] = path.split("#");
+  if (archive.endsWith(".zip")) {
+    path = archive;
     if (activeTheme?.entries !== entries || activeTheme.path !== path) {
       activeTheme = {
         entries,
@@ -96,6 +98,7 @@ export async function readImage(
       if (activeTheme === theme) activeTheme = undefined;
       throw e;
     });
+    if (entry) return readFile(entry, set);
     const names = [...set.keys()].filter(
       (x) => !x.includes("__MACOSX") && /\.(jpe?g|png|gif|webp)$/i.test(x),
     );

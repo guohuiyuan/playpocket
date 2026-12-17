@@ -75,24 +75,24 @@
 | [curse](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/curse) | 依赖群事件、身份、计时或共享状态，未实现 |
 | [dailynews](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/dailynews) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [danbooru](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/danbooru) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
-| [diana](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/diana) | 尚可探索本地改编或需要补充离线资料，未实现 |
+| [diana](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/diana) | `diana` 精选、个人录入和原库 611 条，原文仅网页按需读取。 |
 | [dish](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/dish) | `dish` 220 道菜谱，含材料和步骤 |
 | [drawlots](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/drawlots) | `lots` 名单抽取改编 |
 | [driftbottle](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/driftbottle) | 依赖群事件、身份、计时或共享状态，未实现 |
-| [emojimix](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/emojimix) | 尚可探索本地改编或需要补充离线资料，未实现 |
+| [emojimix](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/emojimix) | `emojimix` 离线 210 组，网页另有按原表在线双向查找。 |
 | [emozi](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/emozi) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [event](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/event) | 依赖群事件、身份、计时或共享状态，未实现 |
 | [font](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/font) | `poster` 本地画布排版，采用系统字体 |
 | [fortune](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/fortune) | `today` 106 条签文，可选原包 20 个主题 |
 | [funny](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/funny) | `funny` 读取原 SQLite 库，需连接素材 |
-| [genshin](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/genshin) | 尚可探索本地改编或需要补充离线资料，未实现 |
+| [genshin](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/genshin) | `genshin` 本地十连、普通和五星池、图鉴。连接原包读取 173 张卡图。 |
 | [gif](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/gif) | `photo` 基础图像操作，未实现原动图模板 |
 | [github](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/github) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [guessmusic](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/guessmusic) | 尚可探索本地改编或需要补充离线资料，未实现 |
 | [handou](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/handou) | `idiom` 22,027 条四字成语，七次猜测和拼音反馈 |
 | [hitokoto](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/hitokoto) | `hitokoto` 读取原 SQLite 库，需连接素材 |
 | [hs](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/hs) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
-| [hyaku](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/hyaku) | 尚可探索本地改编或需要补充离线资料，未实现 |
+| [hyaku](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/hyaku) | `hyaku` 100 首与绘札，替换数据源，支持编号、随机、朗读与对句。 |
 | [inject](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/inject) | 依赖群事件、身份、计时或共享状态，未实现 |
 | [jandan](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/jandan) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [jptingroom](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/jptingroom) | `jptingroom` 原库文字查询，不含远程音频。需连接素材。 |
@@ -102,12 +102,12 @@
 | [lolimi](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/lolimi) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [magicprompt](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/magicprompt) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [manager](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/manager) | 依赖群事件、身份、计时或共享状态，未实现 |
-| [mcfish](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/mcfish) | `mcfish` 原物品、概率、价格、装备和图鉴。简化市场和附魔，缩短等待。`fishing` 另为原创收线玩法。 |
+| [mcfish](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/mcfish) | `mcfish` 单人钓鱼、逐竿属性、合成修复、附魔、净化、回收、动态商店、交易限额、优惠券、概率明细。单机补货、本地金币、缩短等待，缺粮时保留美西螈。`fishing` 是独立收线玩法。 |
 | [midicreate](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/midicreate) | `music` 浏览器演奏与录音，未移植 MIDI 指令 |
 | [minecraftobserver](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/minecraftobserver) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [movies](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/movies) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [moyu](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/moyu) | `time` 本机倒计时 |
-| [moyucalendar](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/moyucalendar) | 尚可探索本地改编或需要补充离线资料，未实现 |
+| [moyucalendar](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/moyucalendar) | `moyucalendar` 本地日历与倒计时，可导出 PNG。 |
 | [music](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/music) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [nativesetu](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/nativesetu) | 含不适合默认分发的内容或依赖审核，未实现 |
 | [nbnhhsh](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/nbnhhsh) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
@@ -131,7 +131,7 @@
 | [score](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/score) | 尚可探索本地改编或需要补充离线资料，未实现 |
 | [setutime](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/setutime) | 含不适合默认分发的内容或依赖审核，未实现 |
 | [shadiao](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/shadiao) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
-| [shindan](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/shindan) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
+| [shindan](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/shindan) | `shindan` 本地五主题改编，不调用原站。 |
 | [sleepmanage](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/sleepmanage) | `sleep` 本机早晚打卡 |
 | [steam](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/steam) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [tarot](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/tarot) | `tarot` 78 张正逆位与七套牌阵，按牌位说明抽取 |
@@ -142,7 +142,7 @@
 | [wallet](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wallet) | 依赖群事件、身份、计时或共享状态，未实现 |
 | [wantquotes](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wantquotes) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [warframeapi](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/warframeapi) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
-| [wife](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wife) | 尚可探索本地改编或需要补充离线资料，未实现 |
+| [wife](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wife) | `wife` 歌牌人物、原包角色和自带 ZIP，三次机会与提示。未分发 Wife 子模块。 |
 | [wordcount](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wordcount) | `words` 本地文本词频 |
 | [wordle](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wordle) | `word` 5–7 字母四级题库，原词典校验，无联网翻译 |
 | [wtf](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wtf) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |

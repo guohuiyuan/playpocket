@@ -13,7 +13,7 @@ import tempfile
 
 data, pg = map(Path, sys.argv[1:])
 if data.is_file():
-    # Only materialize the input tables, never unpack user-supplied paths.
+    # Only materialize selected tables and the wish card archive.
     tmp = tempfile.TemporaryDirectory()
     with zipfile.ZipFile(data) as source:
         themes=sorted(x.removeprefix("zbpdata-main/") for x in source.namelist() if x.startswith("zbpdata-main/Fortune/") and x.endswith(".zip"))
@@ -22,7 +22,10 @@ if data.is_file():
             name = entry.removeprefix("zbpdata-main/")
             if ".." in name or "\\" in name or ":" in name or name.startswith("/"):
                 continue
-            if name=="LICENSE" or name.startswith(("CpStory/","Truthordare/","Fadian/","Tarot/","Reborn/","Fortune/","McFish/","Wordle/","Nihongo/","Dish/","Handou/","Poker/","Pig/","ChouXiangHua/")) and name.endswith((".db",".txt",".json")):
+            if name in ("LICENSE", "Genshin/Genshin.zip") or (
+                name.startswith(("Diana/","CpStory/","Truthordare/","Fadian/","Tarot/","Reborn/","Fortune/","McFish/","Wordle/","Nihongo/","Dish/","Handou/","Poker/","Pig/","ChouXiangHua/"))
+                and name.endswith((".db",".txt",".json"))
+            ):
                 dest = data / name
                 dest.parent.mkdir(exist_ok=True, parents=True)
                 dest.write_bytes(source.read(entry))
@@ -52,7 +55,14 @@ def query(db, sql):
         return [[(x or "").strip() for x in row] for row in con.execute(sql)]
 
 
-# A reviewed set of short, two-role scenes for all three offline builds.
+# Names only. Original images stay in the user-selected pack.
+with zipfile.ZipFile(data / "Genshin/Genshin.zip") as wish:
+    cards = [p for p in wish.namelist() if len(p.split("/"))==3 and p.split("/")[1] in ("five","four","five2","four2","Three") and p.endswith(".png")]
+    assert len(cards)==173
+    write("wish", cards)
+write("essays", [s for s, in query("Diana/text.db", "select data from text where rowid in (17,171,201,226) order by rowid")])
+
+# Reviewed two-role excerpts for CP shorts.
 story_ids = (2, 7, 8, 21, 52, 87, 89, 92, 111, 117, 126, 148, 164, 169, 334, 342, 343, 426, 437, 465)
 stories = query("CpStory/cp.db", f"select story from cp_story where id in {story_ids} order by id")
 assert len(stories) == len(story_ids) and all("<攻>" in s and "<受>" in s for s, in stories)

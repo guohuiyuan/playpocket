@@ -20,9 +20,7 @@ function select(e: Event) {
   <div class="pack">
     <span>{{
       status ||
-      (cp
-        ? "连接素材以读取 419 条原库记录"
-        : "连接素材，解锁 6 项玩法和 CP 短打完整库")
+      (cp ? "连接素材以读取 419 条原库记录" : "连接素材，读取原图和完整资料库")
     }}</span><button v-if="!connected" @click="connect" :disabled="loading">
       {{ cp ? "在线读取" : "在线原图" }}</button
     ><button v-else @click="disconnect" :disabled="loading">断开</button
