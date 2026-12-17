@@ -51,6 +51,14 @@ const grammar = computed(() =>
     )
     .slice(0, 20),
 );
+const showOptions = ref(false),
+  keys = ref<string[]>([]),
+  chosen = ref<number[]>([]);
+function fill(i: number) {
+  if (chosen.value.includes(i) || entry.value.length >= 4) return;
+  chosen.value.push(i);
+  entry.value += keys.value[i];
+}
 const pitchMode = ref(0);
 const notes = ["C", "D", "E", "F", "G", "A", "B"];
 const rounds = ref<string[]>([]);
@@ -108,6 +116,9 @@ function play() {
   }
 }
 function question() {
+  entry.value = "";
+  chosen.value = [];
+  showOptions.value = false;
   choice.value = "";
   played.value = false;
   msg.value = "";
@@ -156,6 +167,15 @@ function question() {
     answer.value,
     ...shuffle(list.filter((x) => x !== answer.value)).slice(0, guess ? 8 : 3),
   ]);
+  if (id === "emoji")
+    keys.value = shuffle([
+      ...answer.value,
+      ...shuffle(
+        [...new Set(options.value.join(""))].filter(
+          (c) => !answer.value.includes(c),
+        ),
+      ).slice(0, 8),
+    ]);
 }
 function start() {
   stop();
@@ -174,7 +194,11 @@ function start() {
   }
 }
 function submit(s: string) {
-  const w = word ? s.trim().toLowerCase() : s;
+  const w = word ? s.trim().toLowerCase() : s.trim();
+  if (id === "emoji" && !/^[一-龥]{4}$/.test(w)) {
+    msg.value = "请填入四个汉字";
+    return;
+  }
   if (!w || done.value) return;
   if (guess) {
     if (
@@ -198,7 +222,17 @@ function submit(s: string) {
     rows.value.push(w);
     storePuzzle();
   } else if (!choice.value) {
+    msg.value = "";
     choice.value = w;
+    if (id === "emoji") {
+      entry.value = w;
+      rounds.value.push(
+        item.value[2] +
+          " · " +
+          answer.value +
+          (w === answer.value ? " ✓" : " · 你填了" + w),
+      );
+    }
     if (id === "pitch")
       rounds.value.push(
         (w === answer.value ? "✓ " : "✕ ") +
@@ -375,7 +409,59 @@ else {
         {{ item[2] }}
       </h3>
       <h3 v-else>{{ answer }}</h3>
-      <div class="row">
+      <template v-if="id === 'emoji' && !choice">
+        <form class="row" v-if="!restricted" @submit.prevent="submit(entry)">
+          <input
+            v-model="entry"
+            maxlength="4"
+            placeholder="填入四字成语"
+            aria-label="谜底"
+            @input="msg = ''"
+          />
+          <button class="btn" :disabled="!entry">提交</button>
+        </form>
+        <template v-else>
+          <div class="line">
+            <b v-for="i in 4">{{ entry[i - 1] || "·" }}</b>
+          </div>
+          <div class="keys">
+            <button
+              v-for="(letter, i) in keys"
+              :disabled="chosen.includes(i) || entry.length === 4"
+              @click="fill(i)"
+            >
+              {{ letter }}
+            </button>
+          </div>
+          <div class="row">
+            <button
+              :disabled="!entry"
+              @click="
+                chosen.pop();
+                entry = entry.slice(0, -1);
+              "
+            >
+              退一格</button
+            ><button
+              class="btn"
+              :disabled="entry.length !== 4"
+              @click="submit(entry)"
+            >
+              提交
+            </button>
+          </div>
+        </template>
+        <button
+          @click="showOptions = !showOptions"
+          :aria-expanded="showOptions"
+        >
+          {{ showOptions ? "收起候选" : "查看候选" }}
+        </button>
+      </template>
+      <div
+        class="row options-list"
+        v-if="id !== 'emoji' || (showOptions && !choice)"
+      >
         <button
           v-for="opt in options"
           :disabled="!!choice || (id === 'pitch' && !played)"
@@ -387,7 +473,9 @@ else {
       <p v-if="choice">
         {{
           choice === answer
-            ? "答对了！"
+            ? id === "emoji"
+              ? "答对了！" + answer
+              : "答对了！"
             : "正确答案是 " + (id === "jp" ? item[1] : answer)
         }}
         {{ id === "emoji" ? item[3] : "" }}
@@ -431,6 +519,23 @@ else {
   <p role="status">{{ msg }}</p>
 </template>
 <style scoped>
+.keys {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  max-width: 340px;
+  margin: 14px auto;
+}
+.game .keys button:not(.btn):not(.tile) {
+  padding: 9px 0;
+  font-size: 18px;
+}
+form input[aria-label="谜底"] {
+  width: 9em;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
 .panel .clue {
   margin: 0 auto 6px;
   max-width: 30em;

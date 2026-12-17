@@ -17,7 +17,7 @@ function select(e: Event) {
 </script>
 <template>
   <div class="pack">
-    <span>{{ status || "连接原图，解锁 8 项资料库玩法" }}</span
+    <span>{{ status || "连接原图，解锁 7 项资料库玩法" }}</span
     ><button v-if="!connected" @click="connect" :disabled="loading">
       在线原图</button
     ><button v-else @click="disconnect" :disabled="loading">断开</button

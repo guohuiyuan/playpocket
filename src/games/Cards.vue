@@ -17,14 +17,31 @@ const packs = computed(() =>
       ),
 );
 const pack = ref(""),
-  line = ref("");
+  line = ref(""),
+  original = ref(""),
+  variation = ref(0);
+const signTexts = [...new Set(signs.map((x) => x.title + " · " + x.content))];
+let remaining: string[] = [];
+function change() {
+  if (!remaining.length)
+    remaining = shuffle(
+      signTexts.filter((s) => s !== line.value && s !== original.value),
+    );
+  line.value = remaining.pop()!;
+  variation.value++;
+}
+function restore() {
+  line.value = original.value;
+  variation.value = 0;
+}
 watch(packs, (p) => (pack.value = p[0] || ""), { immediate: true });
 function daily() {
   const date = dateKey(),
     old = load("daily", { date: "", line: "" }),
-    x = pick(signs);
-  line.value = old.date === date ? old.line : x.title + " · " + x.content;
-  save("daily", { date, line: line.value });
+    current = old.date === date && old.line ? old.line : pick(signTexts);
+  original.value = current;
+  save("daily", { date, line: current });
+  restore();
 }
 const form = ref<keyof typeof formations>("圣三角"),
   scope = ref("全部"),
@@ -79,18 +96,25 @@ const match = computed(() =>
 <template>
   <template v-if="id === 'today'"
     ><div class="panel">
-      <p>{{ dateKey() }}</p>
+      <p>{{ dateKey() }} · {{ variation ? "随机签" : "今日签" }}</p>
       <select v-if="packs.length" aria-label="御签主题" v-model="pack">
         <option v-for="p in packs" :value="p">{{ p.slice(8, -4) }}</option>
       </select>
-      <Original v-if="line && pack" :path="pack" :alt="pack.slice(8, -4)" />
+      <Original
+        v-if="line && pack"
+        :path="pack"
+        :variation="variation"
+        :alt="pack.slice(8, -4)"
+      />
       <div v-else class="large">🌤️</div>
-      <h3>{{ line || "今天，给自己一点时间" }}</h3>
+      <h3 aria-live="polite">{{ line || "今天，给自己一点时间" }}</h3>
     </div>
-    <button v-if="!line" class="btn" @click="daily">
-      打开今日心情卡
-    </button></template
-  >
+    <button v-if="!line" class="btn" @click="daily">打开今日心情卡</button>
+    <div v-else class="row">
+      <button class="btn" @click="change">随机换一签</button>
+      <button v-if="variation" @click="restore">回到今日签</button>
+    </div>
+  </template>
   <template v-else-if="id === 'anotherfortune'">
     <div class="panel">
       <p>{{ dateKey() }} · 每天一次</p>

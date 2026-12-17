@@ -7,9 +7,19 @@
     "memory",
     "mcfish",
     "life",
-    "rsc",
+    "emoji",
     "word",
     "music"
   ],
-  "disabled": ["party", "dicejar", "coins", "roulette", "vote", "chess"]
+  "disabled": [
+    "party",
+    "dicejar",
+    "coins",
+    "roulette",
+    "vote",
+    "chess",
+    "rsc",
+    "jptingroom",
+    "words"
+  ]
 }

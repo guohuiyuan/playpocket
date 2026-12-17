@@ -7,6 +7,7 @@ export const connected = computed(() => online.value || library.value.size > 0);
 const upstream =
   "https://raw.githubusercontent.com/FloatTech/zbpdata/4a77ed75d66709f9109005cd669dc328c5c044c7/";
 export function disconnect() {
+  activeTheme = undefined;
   library.value = new Map();
   online.value = false;
   status.value = "";
@@ -43,6 +44,7 @@ export async function mount(file?: File) {
     if (!entries.has("Pig/pig_data.json") || !entries.has("Tarot/tarots.json"))
       throw Error();
     online.value = false;
+    activeTheme = undefined;
     library.value = entries;
     status.value = "原包已连接 · " + entries.size + " 个文件";
   } catch {
@@ -73,13 +75,27 @@ export async function readFile(
     checkSignature: true,
   });
 }
+// Hold only the active theme so changing signs does not download the same ZIP again.
+let activeTheme:
+  { entries: Entries; path: string; index: Promise<Entries> } | undefined;
 export async function readImage(
   path: string,
   entries = library.value,
+  variation = 0,
 ): Promise<Blob> {
-  const data = await readFile(path, entries);
   if (path.endsWith(".zip")) {
-    const set = await index(data);
+    if (activeTheme?.entries !== entries || activeTheme.path !== path) {
+      activeTheme = {
+        entries,
+        path,
+        index: readFile(path, entries).then(index),
+      };
+    }
+    const theme = activeTheme;
+    const set = await theme.index.catch((e) => {
+      if (activeTheme === theme) activeTheme = undefined;
+      throw e;
+    });
     const names = [...set.keys()].filter(
       (x) => !x.includes("__MACOSX") && /\.(jpe?g|png|gif|webp)$/i.test(x),
     );
@@ -87,12 +103,15 @@ export async function readImage(
     const day = new Date();
     return readImage(
       names[
-        Math.floor(
-          Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) / 86400000,
-        ) % names.length
+        (variation +
+          Math.floor(
+            Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) /
+              86400000,
+          )) %
+          names.length
       ],
       set,
     );
   }
-  return data;
+  return readFile(path, entries);
 }

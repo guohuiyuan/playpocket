@@ -2,7 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { catalog } from "../src/core";
 
 const multiplayer = ["party", "dicejar", "coins", "roulette", "vote", "chess"];
-const solo = catalog.filter((x) => !multiplayer.includes(x.id));
+const hidden = [...multiplayer, "rsc", "words", "jptingroom"];
+const solo = catalog.filter((x) => !hidden.includes(x.id));
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true }).click({ timeout: 3500 });
 const failures = new WeakMap<Page, string[]>();
@@ -110,7 +111,8 @@ for (const channel of ["web", "bilibili", "douyin"]) {
           case "emoji":
           case "jp":
             for (let i = 0; i < 5; i++) {
-              await page.locator(".panel .row button").first().click();
+              if (x.id === "emoji") await click(page, "查看候选");
+              await page.locator(".options-list button").first().click();
               await click(page, i === 4 ? "查看成绩" : "下一题");
             }
             await expect(page.getByText("再来一局")).toBeVisible();
@@ -162,13 +164,9 @@ for (const channel of ["web", "bilibili", "douyin"]) {
             await click(page, "还原");
             await expect(page.locator(".panel")).toHaveText("Hello PlayPocket");
             break;
-          case "words":
-            await page.locator("textarea").fill("test test cat");
-            await expect(page.locator("sup").first()).toHaveText("2");
-            break;
           case "lots":
-            await click(page, "抽下一位");
-            await expect(page.getByText(/1 \/ 6/)).toBeVisible();
+            await click(page, "抽下一项");
+            await expect(page.getByText(/1 \/ 20/)).toBeVisible();
             break;
           case "poster":
           case "photo":
@@ -338,12 +336,12 @@ test("restore fish inventory and sell old catches", async ({ page }) => {
 for (const channel of ["web", "bilibili", "douyin"]) {
   test(
     channel +
-      " hides multiplayer even with old links, favorites and recent history",
+      " hides disabled plugins even with old links, favorites and recent history",
     async ({ page }) => {
       await page.addInitScript((ids) => {
         for (const key of ["fav", "recent"])
           localStorage.setItem("playpocket:" + key, JSON.stringify(ids));
-      }, multiplayer);
+      }, hidden);
       await page.goto("/" + channel + "/#party");
       await expect(page.locator("article")).toHaveCount(9);
       await expect(
@@ -353,16 +351,16 @@ for (const channel of ["web", "bilibili", "douyin"]) {
       await expect(page.locator("article")).toHaveCount(0);
       await click(page, "插件管理");
       await click(page, "全部显示");
-      for (const x of catalog.filter((x) => multiplayer.includes(x.id)))
+      for (const x of catalog.filter((x) => hidden.includes(x.id)))
         await expect(
           page.getByRole("switch", { name: x.name, exact: true }),
         ).toHaveCount(0);
       await click(page, "完成");
       await click(page, "全部");
-      for (const id of multiplayer) {
+      for (const id of hidden) {
         await page.goto("/" + channel + "/#" + id);
         await expect(page.locator("article")).toHaveCount(
-          channel === "web" ? 31 : 19,
+          channel === "web" ? 29 : 18,
         );
         await expect(page.locator("section.game")).toHaveCount(0);
       }
@@ -416,10 +414,7 @@ test("optional multiplayer plugins still work with an explicit operator override
   }
   await expect(page.locator(".panel p").first()).toContainText(/猫\s*2 票/);
 });
-test("solo rock paper scissors and cat care", async ({ page }) => {
-  await page.goto("/web/#rsc");
-  await click(page, "布");
-  await expect(page.locator(".panel h3")).toHaveText(/赢|平手/);
+test("solo cat care", async ({ page }) => {
   await page.goto("/web/#cybercat");
   await click(page, "布偶猫");
   await click(page, "喂猫");
@@ -467,7 +462,7 @@ test("local dictionaries, equipment, original spreads, and name templates", asyn
 });
 
 if (process.env.ZBPDATA_ZIP) {
-  test("original ZIP, all eight SQLite datasets and original image slots", async ({
+  test("original ZIP, all seven SQLite datasets and original image slots", async ({
     page,
   }) => {
     test.setTimeout(120000);
@@ -495,7 +490,6 @@ if (process.env.ZBPDATA_ZIP) {
       cpstory: 419,
       tiangou: 280,
       bookreview: 12253,
-      jptingroom: 1802,
     })) {
       await page.goto("/web/#" + id);
       await expect(page.locator(".game")).toContainText(
@@ -515,6 +509,27 @@ if (process.env.ZBPDATA_ZIP) {
     await page.goto("/web/#today");
     await click(page, "打开今日心情卡");
     await images(1);
+    const original = await page
+      .locator(".game img.original")
+      .evaluate(async (img) =>
+        Array.from(
+          new Uint8Array(
+            await (await fetch((img as HTMLImageElement).src)).arrayBuffer(),
+          ).slice(-100),
+        ),
+      );
+    await click(page, "随机换一签");
+    await images(1);
+    const next = await page
+      .locator(".game img.original")
+      .evaluate(async (img) =>
+        Array.from(
+          new Uint8Array(
+            await (await fetch((img as HTMLImageElement).src)).arrayBuffer(),
+          ).slice(-100),
+        ),
+      );
+    expect(next).not.toEqual(original);
     const themes = page.getByLabel("御签主题");
     await expect(themes.locator("option")).toHaveCount(20);
     for (let i = 1; i < 20; i++) {
@@ -526,3 +541,144 @@ if (process.env.ZBPDATA_ZIP) {
     await images(30);
   });
 }
+
+import { idioms } from "../src/data";
+import { readFile } from "node:fs/promises";
+test("emoji riddles accept typed answers and candidate taps", async ({
+  page,
+}) => {
+  await page.goto("/web/#emoji");
+  const field = page.getByLabel("谜底");
+  const prompt = await page.locator(".game .panel h3").innerText();
+  const key = idioms.find((x) => x[2] === prompt)![0];
+  await field.fill("猜");
+  await click(page, "提交");
+  await expect(page.getByRole("status")).toHaveText("请填入四个汉字");
+  await field.fill(key);
+  await field.press("Enter");
+  await expect(page.locator(".panel")).toContainText("答对了！" + key);
+  await click(page, "下一题");
+  await expect(field).toHaveValue("");
+  await click(page, "查看候选");
+  await expect(page.locator(".options-list button")).toHaveCount(4);
+  await page.locator(".options-list button").first().click();
+  await expect(page.getByRole("button", { name: "下一题" })).toBeVisible();
+  for (const channel of ["bilibili", "douyin"]) {
+    await page.goto("/" + channel + "/#emoji");
+    const awaitedPrompt = await page.locator(".game .panel h3").innerText();
+    const answer = idioms.find((x) => x[2] === awaitedPrompt)![0];
+    const pad = page.locator(".keys");
+    for (const c of answer)
+      await pad
+        .getByRole("button", { name: c, exact: true, disabled: false })
+        .first()
+        .click();
+    await click(page, "退一格");
+    await expect(page.getByRole("button", { name: "提交" })).toBeDisabled();
+    await pad
+      .getByRole("button", { name: answer[3], exact: true, disabled: false })
+      .first()
+      .click();
+    await click(page, "提交");
+    await expect(page.locator(".panel")).toContainText("答对了！" + answer);
+  }
+});
+test("daily card remains stable, random signs differ, lots are unique", async ({
+  page,
+}) => {
+  await page.goto("/web/#today");
+  await click(page, "打开今日心情卡");
+  const sign = page.locator(".game h3"),
+    first = await sign.innerText();
+  const drawn = new Set([first]);
+  for (let i = 0; i < 5; i++) {
+    await click(page, "随机换一签");
+    drawn.add(await sign.innerText());
+  }
+  expect(drawn.size).toBe(6);
+  await click(page, "回到今日签");
+  await expect(sign).toHaveText(first);
+  await click(page, "随机换一签");
+  await page.reload();
+  await click(page, "打开今日心情卡");
+  await expect(sign).toHaveText(first);
+  await page.goto("/web/#lots");
+  await click(page, "数字 1–100");
+  await click(page, "抽下一项");
+  await click(page, "全部抽出");
+  const list = (await page.locator(".panel p").last().innerText()).split(" → ");
+  expect(new Set(list).size).toBe(100);
+  await click(page, "画什么");
+  await expect(page.locator(".panel")).toContainText("0 / 14");
+});
+test("poster and photo preview changes survive PNG export", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 820 });
+  const canvas = page.locator("canvas");
+  const preview = () =>
+    canvas.evaluate(async (c) => {
+      await new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(r)),
+      );
+      return (c as HTMLCanvasElement).toDataURL();
+    });
+  async function checkDownload() {
+    const expected = await preview();
+    const pending = page.waitForEvent("download");
+    await click(page, "下载 PNG");
+    const file = await (await pending).path();
+    expect((await readFile(file)).toString("base64")).toEqual(
+      expected.split(",")[1],
+    );
+  }
+  await page.goto("/web/#poster");
+  const pictures = new Set<string>();
+  for (const t of [
+    "樱花信笺",
+    "暮色海岸",
+    "星夜",
+    "薄荷方格",
+    "复古票根",
+    "纯色",
+  ]) {
+    await click(page, t);
+    pictures.add(await preview());
+  }
+  expect(pictures.size).toBe(6);
+  await page.getByLabel("画布比例").selectOption("横版 16:9");
+  await page.getByLabel("文字效果").selectOption("描边");
+  await page.getByLabel("输入文字").fill("春日漫游\n去看花开");
+  await expect(canvas).toHaveAttribute("width", "1280");
+  await checkDownload();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(375);
+  const img = await page.screenshot({
+    clip: { x: 0, y: 0, width: 270, height: 180 },
+  });
+  await page.goto("/web/#photo");
+  await page
+    .getByLabel("选择图片")
+    .setInputFiles({ name: "sample.png", mimeType: "image/png", buffer: img });
+  await expect(canvas).toHaveAttribute("width", "270");
+  const original = await preview(),
+    effects = new Set<string>();
+  const select = page.getByLabel("滤镜");
+  for (const label of await select.locator("option").allTextContents()) {
+    await select.selectOption(label);
+    effects.add(await preview());
+  }
+  expect(effects.size).toBe(11);
+  await click(page, "旋转");
+  await click(page, "上下翻转");
+  await page.getByLabel("边框").selectOption("拍立得");
+  await page.getByLabel("亮度").press("ArrowRight");
+  await expect(canvas).toHaveAttribute("height", "270");
+  await checkDownload();
+  await click(page, "重置");
+  expect(await preview()).toEqual(original);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+});

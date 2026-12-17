@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { watch, ref } from "vue";
 import { library, readImage, online } from "./material";
-const props = defineProps<{ path: string; alt: string }>();
+const props = defineProps<{ path: string; alt: string; variation?: number }>();
 const url = ref(""),
   error = ref(false);
 watch(
-  [library, () => props.path, online],
+  [library, () => props.path, online, () => props.variation],
   async ([map, path], _, cleanup) => {
     let active = true;
     url.value = "";
@@ -17,7 +17,7 @@ watch(
     });
     if (!path || (!map.size && !online.value)) return;
     try {
-      const blob = await readImage(path, map);
+      const blob = await readImage(path, map, props.variation);
       if (active) url.value = resource = URL.createObjectURL(blob);
     } catch {
       if (active) error.value = true;
