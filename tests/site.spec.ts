@@ -1,0 +1,214 @@
+import { test, expect, type Page } from "@playwright/test";
+import { catalog } from "../src/core";
+
+const click = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true }).click({ timeout: 3500 });
+const failures = new WeakMap<Page, string[]>();
+test.beforeEach(({ page }) => {
+  const bad: string[] = [];
+  failures.set(page, bad);
+  page.on("pageerror", (e) => bad.push(e.message));
+  page.on("console", (e) => {
+    if (e.type() === "error") bad.push(e.text());
+  });
+  page.on("response", (r) => {
+    if (!r.ok() && r.status() !== 304) bad.push(r.url());
+  });
+  page.on("request", (r) => {
+    if (
+      r.url().startsWith("http") &&
+      !r.url().startsWith("http://127.0.0.1:4173/")
+    )
+      bad.push("external " + r.url());
+  });
+});
+test.afterEach(({ page }) => {
+  expect(failures.get(page)).toEqual([]);
+});
+for (const channel of ["web", "bilibili", "douyin"]) {
+  test(channel + " registry and every plugin on mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/" + channel + "/");
+    const items = catalog.filter(
+      (x) =>
+        channel === "web" ||
+        ![
+          "text",
+          "words",
+          "poster",
+          "photo",
+          "lots",
+          "tarot",
+          "today",
+        ].includes(x.id),
+    );
+    await expect(page.locator("article")).toHaveCount(items.length);
+    if (channel !== "web")
+      await expect(page.locator("input[type=search]")).toHaveCount(0);
+    if (channel === "web")
+      await page.screenshot({ path: "test-results/mobile.png" });
+    for (const x of items) {
+      await click(page, x.name);
+      await expect(page.locator(".game h1")).toHaveText(x.name);
+      await expect(page.locator(".game > :nth-child(2)")).toBeVisible();
+      if (channel !== "web")
+        await expect(
+          page.locator("textarea,input[type=file],input[type=text]"),
+        ).toHaveCount(0);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(375);
+      if (channel === "web") {
+        switch (x.id) {
+          case "fishing":
+            await click(page, "抛竿");
+            await click(page, "立即收线");
+            await expect(page.getByText(/背包 1/)).toBeVisible();
+            await click(page, "出售全部");
+            break;
+          case "dish":
+            await click(page, "随机出菜");
+            await expect(page.getByText("再换一道")).toBeVisible();
+            break;
+          case "life":
+            await click(page, "抽取身份");
+            await click(page, "拆开信");
+            await click(page, "翻开未来");
+            await expect(page.getByText("重新出发")).toBeVisible();
+            break;
+          case "today":
+            await click(page, "打开今日心情卡");
+            break;
+          case "pitch":
+            await click(page, "播放两个音");
+            await click(page, "更高");
+            await click(page, "下一题");
+            break;
+          case "word":
+          case "idiom":
+            await page
+              .locator("form input")
+              .fill(x.id === "word" ? "apple" : "七上八下");
+            await click(page, "提交");
+            await expect(
+              page.locator(".line").first().locator(".miss,.near,.hit"),
+            ).toHaveCount(x.id === "word" ? 5 : 4);
+            break;
+          case "emoji":
+          case "jp":
+            for (let i = 0; i < 5; i++) {
+              await page.locator(".panel .row button").first().click();
+              await click(page, i === 4 ? "查看成绩" : "下一题");
+            }
+            await expect(page.getByText("再来一局")).toBeVisible();
+            break;
+          case "wheel":
+            await click(page, "转一下");
+            await expect(page.locator(".game h3")).not.toHaveText("转动中…");
+            break;
+          case "memory":
+            await click(page, "第1张牌");
+            await click(page, "第2张牌");
+            await expect(page.getByText(/1 步/)).toBeVisible();
+            break;
+          case "poker":
+            await click(page, "抽一张");
+            await expect(page.getByText(/剩余 51/)).toBeVisible();
+            break;
+          case "chess":
+            await click(page, "e2");
+            await click(page, "e4");
+            await expect(page.getByText(/黑方走棋/)).toBeVisible();
+            await click(page, "悔棋");
+            break;
+          case "tarot":
+            await click(page, "抽三张牌");
+            await expect(page.locator("strong").first()).not.toHaveText("✦");
+            break;
+          case "story":
+            await click(page, "生成故事");
+            await expect(page.locator(".panel h3")).toContainText("橘猫");
+            break;
+          case "ac":
+            await click(page, "开机");
+            await click(page, "＋");
+            await expect(page.locator(".large")).toHaveText("26°C");
+            await click(page, "关机");
+            break;
+          case "sleep":
+            await click(page, "晚安 · 开始记录");
+            await click(page, "早安 · 结束记录");
+            await expect(page.getByText("还没有记录")).toHaveCount(0);
+            break;
+          case "time":
+            await page.locator("input").fill("12:42");
+            break;
+          case "music":
+            await click(page, "Do");
+            await click(page, "播放");
+            await click(page, "停止");
+            break;
+          case "text":
+            await click(page, "卦象");
+            await click(page, "转换");
+            await click(page, "结果移到输入框");
+            await click(page, "还原");
+            await expect(page.locator(".panel")).toHaveText("Hello PlayPocket");
+            break;
+          case "words":
+            await page.locator("textarea").fill("test test cat");
+            await expect(page.locator("sup").first()).toHaveText("2");
+            break;
+          case "lots":
+            await click(page, "抽下一位");
+            await expect(page.getByText(/1 \/ 6/)).toBeVisible();
+            break;
+          case "poster":
+          case "photo":
+            if (x.id === "photo") {
+              await page
+                .locator("input")
+                .setInputFiles({
+                  name: "test.png",
+                  mimeType: "image/png",
+                  buffer: await page.screenshot(),
+                });
+              await click(page, "旋转");
+            }
+            const down = page.waitForEvent("download");
+            await click(page, "下载 PNG");
+            expect((await down).suggestedFilename()).toBe("playpocket.png");
+            break;
+        }
+      }
+      await click(page, "返回首页");
+    }
+  });
+}
+test("favorites hidden persistence and search", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await page.goto("/web/");
+  await expect(page.locator("article")).toHaveCount(24);
+  await page.screenshot({ path: "test-results/desktop.png" });
+  await click(page, "收藏猜成语");
+  await click(page, "我的收藏");
+  await expect(page.locator("article")).toHaveCount(1);
+  await click(page, "我的收藏");
+  await click(page, "插件管理");
+  await page.getByRole("switch", { name: "猜成语", exact: true }).click();
+  await click(page, "完成");
+  await page.reload();
+  await expect(page.locator("article")).toHaveCount(23);
+  await page.getByRole("searchbox").fill("成语");
+  await expect(page.locator("article")).toHaveCount(1);
+});
+test("runtime override and blocked hash", async ({ page }) => {
+  await page.route("**/plugins.json", (route) =>
+    route.fulfill({ json: { enabled: ["word", "dish"], featured: "dish" } }),
+  );
+  await page.goto("/web/#fishing");
+  await expect(page.locator("article")).toHaveCount(2);
+  await expect(page.locator(".hero h1")).toHaveText("今天吃什么");
+  await click(page, "开始玩");
+  await expect(page.locator(".game h1")).toHaveText("今天吃什么");
+});

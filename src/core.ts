@@ -1,0 +1,129 @@
+export const groups = [
+  "全部",
+  "小游戏",
+  "涨知识",
+  "趣味测试",
+  "生活助手",
+  "创作工具",
+];
+const entries: [string, string, string, number, string, string][] = [
+  ["fishing", "悠闲钓鱼", "收集十种奇妙鱼获", 1, "Lake", "#bcdfed"],
+  ["idiom", "猜成语", "七次机会猜成语", 2, "Quiz", "#ffe69b"],
+  ["pitch", "音感挑战", "听一听，哪个音更高？", 3, "Quiz", "#dfd4fc"],
+  ["dish", "今天吃什么", "抽道家常菜，看看做法", 4, "Luck", "#ffcdbb"],
+  ["word", "猜单词", "用颜色线索猜出英文单词", 2, "Quiz", "#c8ecce"],
+  ["wheel", "幸运转盘", "让转盘帮你做个决定", 4, "Luck", "#ffd5da"],
+  ["life", "人生重开", "抽取身份，选择你的奇遇", 3, "Story", "#c3e4f6"],
+  ["emoji", "表情猜谜", "四个表情藏着一个成语", 2, "Quiz", "#ffdf93"],
+  ["memory", "翻牌记忆", "翻开相同的牌，挑战最少步数", 1, "Board", "#d5cdf5"],
+  ["jp", "日语小测", "用五道题练习日常日语", 2, "Quiz", "#ffcfd9"],
+  ["ac", "口袋空调", "开机，调温，听一阵白噪声", 4, "Life", "#bfebed"],
+  ["tarot", "灵感牌阵", "用三张牌串起一段故事", 3, "Story", "#d6cdfb"],
+  ["chess", "同屏国际象棋", "和身边的人来一局", 1, "Board", "#f5dfbc"],
+  ["poker", "随机抽牌", "从一副扑克牌里不放回抽取", 1, "Board", "#c1e8d6"],
+  ["today", "每日一签", "翻开今天的专属心情卡", 3, "Story", "#ffdb9c"],
+  ["time", "下班倒计时", "离自由还有多久？", 4, "Life", "#bcdff5"],
+  ["music", "迷你作曲家", "点按琴键，录下自己的旋律", 5, "Music", "#e2d7fd"],
+  ["sleep", "早晚打卡", "记录每一次入睡和醒来", 4, "Life", "#c7d4ff"],
+  ["story", "双人故事机", "选两个角色，写一段小故事", 5, "Story", "#ffccd0"],
+  ["text", "趣味文字", "翻转英文，试试卦象与汉字编码", 5, "Tools", "#c1e6dd"],
+  ["words", "本地词云", "从一段文字里找出高频词", 5, "Tools", "#f9dd9f"],
+  ["poster", "文字海报", "把一句话做成手机壁纸", 5, "Tools", "#d3d2ff"],
+  ["photo", "图片实验室", "旋转、镜像、滤镜和马赛克", 5, "Tools", "#b9dfef"],
+  ["lots", "抽签盒", "随机排序，依次抽取名单", 4, "Luck", "#ffdab4"],
+];
+export const catalog = entries.map(
+  ([id, name, desc, group, component, bg]) => ({
+    id,
+    name,
+    desc,
+    group,
+    component,
+    bg,
+  }),
+);
+export type Item = (typeof catalog)[number];
+export type Config = {
+  enabled?: string[];
+  disabled?: string[];
+  featured?: string;
+};
+export function resolveItems(config: Config, hidden: string[] = []) {
+  const list = config.enabled ?? catalog.map((x) => x.id);
+  if (
+    !Array.isArray(list) ||
+    !list.every((x) => typeof x === "string") ||
+    (config.disabled !== undefined &&
+      (!Array.isArray(config.disabled) ||
+        !config.disabled.every((x) => typeof x === "string")))
+  )
+    throw Error("配置格式错误");
+  return [...new Set(list)]
+    .map((id) => catalog.find((x) => x.id === id))
+    .filter(
+      (x): x is Item =>
+        !!x && !config.disabled?.includes(x.id) && !hidden.includes(x.id),
+    );
+}
+export function pick<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+export function shuffle<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+export function grade(answer: string, guess: string) {
+  const inventory = [...answer];
+  const marks = [...guess].map((c, i) => {
+    if (c === inventory[i]) {
+      inventory[i] = "";
+      return "hit";
+    }
+    return "miss";
+  });
+  return marks.map((m, i) => {
+    if (m === "hit") return m;
+    const index = inventory.indexOf(guess[i]);
+    if (index < 0) return "miss";
+    inventory[index] = "";
+    return "near";
+  });
+}
+export function load<T>(key: string, initial: T): T {
+  try {
+    const v = JSON.parse(localStorage.getItem("playpocket:" + key) ?? "null");
+    return v ?? initial;
+  } catch {
+    return initial;
+  }
+}
+export function save(key: string, value: unknown) {
+  try {
+    localStorage.setItem("playpocket:" + key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function dateKey(d = new Date()) {
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-");
+}
+export function frequency(text: string) {
+  const map = new Map<string, number>();
+  const words =
+    typeof Intl.Segmenter === "function"
+      ? [...new Intl.Segmenter("zh", { granularity: "word" }).segment(text)]
+          .filter((x) => x.isWordLike)
+          .map((x) => x.segment)
+      : (text.match(/[a-z0-9]+|[\u4e00-\u9fff]{1,2}/gi) ?? []);
+  for (const w of words) {
+    const k = w.toLowerCase();
+    if (!"的了在有和是我你它这就与".split("").includes(k))
+      map.set(k, (map.get(k) ?? 0) + 1);
+  }
+  return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30);
+}
