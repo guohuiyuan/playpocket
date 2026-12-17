@@ -3,7 +3,7 @@ import { computed, ref, watchEffect, shallowRef, onUnmounted } from "vue";
 import { pick, shuffle, grade } from "../core";
 import { dataset } from "../datasets";
 import { idioms } from "../data";
-import { puzzleIndex } from "../play";
+import { idiomHint, puzzleIndex } from "../play";
 import { dateKey, load, save } from "../core";
 import { tone } from "../audio";
 const { id, restricted } = defineProps<{ id: string; restricted: boolean }>();
@@ -275,17 +275,19 @@ else {
       绿色位置正确，黄色位置不对
     </p>
     <div class="panel">
-      <p v-if="idiom">
-        首字读音 {{ item[1].split(" ")[0] }} · {{ pool.length }} 条成语
+      <template v-if="idiom && !done">
+        <p class="clue">{{ idiomHint(item) }}</p>
+        <p class="hint">首字读音 · {{ item[1].split(" ")[0] }}</p>
+      </template>
+      <p v-if="idiom && !done && rows.length >= 2">
+        首字提示 · {{ answer[0] }}
       </p>
-      <p v-if="idiom && rows.length >= 2">首字提示 · {{ answer[0] }}</p>
       <p v-if="word">四级词库 · {{ pool.length }} 个单词</p>
       <div class="line" v-for="r of rows">
         <div v-for="(mark, i) of grade(answer, r)">
           <small v-if="idiom" :class="pinyinGrade(r, i)">{{
             pronunciation.get(r)?.[i]
-          }}</small
-          ><b :class="mark">{{ r[i] }}</b>
+          }}</small><b :class="mark">{{ r[i] }}</b>
         </div>
       </div>
       <div class="line" v-if="!done">
@@ -429,6 +431,15 @@ else {
   <p role="status">{{ msg }}</p>
 </template>
 <style scoped>
+.panel .clue {
+  margin: 0 auto 6px;
+  max-width: 30em;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
 .line {
   display: flex;
   justify-content: center;

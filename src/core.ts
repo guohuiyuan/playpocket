@@ -8,7 +8,7 @@ export const groups = [
 ];
 const entries: [string, string, string, number, string, string][] = [
   ["fishing", "悠闲钓鱼", "把握收线时机，收集十种鱼获", 1, "Lake", "#bcdfed"],
-  ["idiom", "猜成语", "每日一题，七次猜中", 2, "Quiz", "#ffe69b"],
+  ["idiom", "猜成语", "看释义，七次猜中", 2, "Quiz", "#ffe69b"],
   ["pitch", "音感挑战", "听一听，哪个音更高？", 3, "Quiz", "#dfd4fc"],
   ["cybercat", "云养猫", "领养、喂食、打工和猫猫 PK", 1, "Cat", "#ffd8c2"],
   [
@@ -67,7 +67,7 @@ const entries: [string, string, string, number, string, string][] = [
   ["time", "下班倒计时", "离自由还有多久？", 4, "Life", "#bcdff5"],
   ["music", "迷你作曲家", "点按琴键，录下自己的旋律", 5, "Music", "#e2d7fd"],
   ["sleep", "早晚打卡", "记录每一次入睡和醒来", 4, "Life", "#c7d4ff"],
-  ["story", "双人故事机", "选两个角色，写一段小故事", 5, "Story", "#ffccd0"],
+  ["story", "角色故事机", "选两个角色，写一段小故事", 5, "Story", "#ffccd0"],
   ["text", "趣味文字", "翻转英文，试试卦象与汉字编码", 5, "Tools", "#c1e6dd"],
   ["words", "本地词云", "从一段文字里找出高频词", 5, "Tools", "#f9dd9f"],
   ["poster", "文字海报", "把一句话做成手机壁纸", 5, "Tools", "#d3d2ff"],

@@ -18,17 +18,19 @@
 - 音感挑战支持比较音高、半音挑战和听音辨名，五题结束后逐题复盘。
 - 人生重开有明日来信与流星之夜两条路线，可收集八种结局。
 
-## 玩法目录
+## 单人玩法目录
+
+三个渠道默认只展示一个人能玩的项目。真心话大冒险、骰子壶、猜硬币、惊喜轮盘、同屏投票和同屏国际象棋均已在 [公共配置](public/plugins.json) 的 `disabled` 中下架，源码仍保留。猜成语开局给出释义，缺少释义时用挖空例句或完整读音。
 
 | 分类 | 名称和配置 ID |
 | --- | --- |
-| 小游戏 | 悠闲钓鱼 `fishing`、翻牌记忆 `memory`、同屏国际象棋 `chess`、随机抽牌 `poker` |
+| 小游戏 | 悠闲钓鱼 `fishing`、翻牌记忆 `memory`、随机抽牌 `poker` |
 | 涨知识 | 猜成语 `idiom`、猜单词 `word`、表情猜谜 `emoji`、日语小测 `jp` |
 | 趣味测试 | 音感挑战 `pitch`、人生重开 `life`、灵感牌阵 `tarot`、每日一签 `today` |
 | 生活助手 | 今天吃什么 `dish`、幸运转盘 `wheel`、口袋空调 `ac`、下班倒计时 `time`、早晚打卡 `sleep`、抽签盒 `lots` |
-| 创作工具 | 迷你作曲家 `music`、双人故事机 `story`、趣味文字 `text`、本地词云 `words`、文字海报 `poster`、图片实验室 `photo` |
-| 新增小游戏 | 云养猫 `cybercat`、真心话大冒险 `party`、骰子壶 `dicejar`、猜硬币 `coins`、石头剪刀布 `rsc`、惊喜轮盘 `roulette`、像素钓鱼 `mcfish` |
-| 新增工具和趣味测试 | 同屏投票 `vote`、每日发癫 `fadian`、今日人品 `anotherfortune`、猪猪表情 `pig`、转生模拟 `reborn`、抽象话 `symbols` |
+| 创作工具 | 迷你作曲家 `music`、角色故事机 `story`、趣味文字 `text`、本地词云 `words`、文字海报 `poster`、图片实验室 `photo` |
+| 新增小游戏 | 云养猫 `cybercat`、石头剪刀布 `rsc`、像素钓鱼 `mcfish` |
+| 新增工具和趣味测试 | 每日发癫 `fadian`、今日人品 `anotherfortune`、猪猪表情 `pig`、转生模拟 `reborn`、抽象话 `symbols` |
 | 连接素材后显示 | 浅草寺求签 `kuji`、一言 `hitokoto`、讲个笑话 `funny`、随机书评 `bookreview`、日语听力文稿 `jptingroom`、捧场有梗 `xhstext`、CP 短打 `cpstory`、舔狗日记 `tiangou` |
 
 ## 原版素材
@@ -98,9 +100,9 @@ npm run preview
 
 | 构建产物 | 使用方式 |
 | --- | --- |
-| `dist/web/` | 默认 37 项，连接素材后共 45 项。GitHub Pages 从 main 的 Actions 工作流发布。 |
-| `dist/bilibili.zip` | 25 款。包根有 index.html，在 [Bilibili Toy](https://www.bilibili.com/toy/publish) 预览并按账号权限提交。 |
-| `dist/douyin/` 与 `dist/douyin.zip` | 25 款。通用竖屏 H5 输入产物，使用[抖音小站官方工具](https://creator.douyin.com/doubridge/sdk?tab=cli)继续转换及预览。 |
+| `dist/web/` | 默认 31 项，连接素材后共 39 项。GitHub Pages 从 main 的 Actions 工作流发布。 |
+| `dist/bilibili.zip` | 19 款。包根有 index.html，在 [Bilibili Toy](https://www.bilibili.com/toy/publish) 预览并按账号权限提交。 |
+| `dist/douyin/` 与 `dist/douyin.zip` | 19 款。通用竖屏 H5 输入产物，使用[抖音小站官方工具](https://creator.douyin.com/doubridge/sdk?tab=cli)继续转换及预览。 |
 
 渠道版共用一个首页，默认移除搜索框、自由文字输入、图片上传，以及部分题材和抽签功能。构建时排除原包加载器、SQLite 和仅网页使用的组件。自定义转盘改用预设候选项，猜词只提供点选。两个平台包都不接入账号、排行榜、云存档或站外跳转。平台审核、转换结果、包体上限、声音和存储能力须以对应平台的真机预览为准。CI 只向 GitHub Pages 部署，另外两个 H5 包作为工作流附件提供。
 

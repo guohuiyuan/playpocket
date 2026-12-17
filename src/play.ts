@@ -3,6 +3,14 @@ export function puzzleIndex(day: string, size: number) {
   const [y, m, d] = day.split("-").map(Number);
   return Math.floor(Date.UTC(y, m - 1, d) / 86400000) % size;
 }
+// Some entries use "-" for missing definitions. Use a masked example instead.
+export function idiomHint([word, pinyin, definition, , example]: string[]) {
+  const mask = (s: string) => s.replaceAll(word, "□□□□");
+  const meaning = mask(definition);
+  if (/[一-龥]{2}/.test(meaning)) return meaning;
+  if (example.includes(word)) return mask(example);
+  return "完整读音 · " + pinyin;
+}
 export function reelPosition(ms: number) {
   const t = (ms % 2000) / 1000;
   return Math.round((t <= 1 ? t : 2 - t) * 100);

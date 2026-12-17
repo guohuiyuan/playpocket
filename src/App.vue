@@ -67,7 +67,7 @@ const pages = Object.fromEntries(
     defineAsyncComponent(v as () => Promise<any>),
   ]),
 );
-const config = ref<Config>({}),
+const config = ref<Config>({ enabled: [] }),
   ready = ref(false),
   error = ref(""),
   query = ref(""),

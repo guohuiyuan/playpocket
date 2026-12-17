@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { catalog } from "../src/core";
 
+const multiplayer = ["party", "dicejar", "coins", "roulette", "vote", "chess"];
+const solo = catalog.filter((x) => !multiplayer.includes(x.id));
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true }).click({ timeout: 3500 });
 const failures = new WeakMap<Page, string[]>();
@@ -29,7 +31,7 @@ for (const channel of ["web", "bilibili", "douyin"]) {
   test(channel + " registry and every plugin on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/" + channel + "/");
-    const items = catalog.filter(
+    const items = solo.filter(
       (x) =>
         x.component !== "Library" &&
         (channel === "web" ||
@@ -66,6 +68,9 @@ for (const channel of ["web", "bilibili", "douyin"]) {
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(375);
+      if (x.id === "idiom") {
+        await expect(page.locator(".clue")).toHaveText(/[一-龥]{2}|□□□□/);
+      }
       if (channel === "web") {
         switch (x.id) {
           case "fishing":
@@ -122,12 +127,6 @@ for (const channel of ["web", "bilibili", "douyin"]) {
           case "poker":
             await click(page, "抽一张");
             await expect(page.getByText(/剩余 51/)).toBeVisible();
-            break;
-          case "chess":
-            await click(page, "e2");
-            await click(page, "e4");
-            await expect(page.getByText(/黑方走棋/)).toBeVisible();
-            await click(page, "悔棋");
             break;
           case "tarot":
             await click(page, "抽三张牌");
@@ -206,7 +205,7 @@ test("favorites hidden persistence and search", async ({ page }) => {
   await page.reload();
   await click(page, "全部");
   await expect(page.locator("article")).toHaveCount(
-    catalog.filter((x) => x.component !== "Library").length - 1,
+    solo.filter((x) => x.component !== "Library").length - 1,
   );
   await page.getByRole("searchbox").fill("成语");
   await expect(page.locator("article")).toHaveCount(1);
@@ -336,9 +335,57 @@ test("restore fish inventory and sell old catches", async ({ page }) => {
   await click(page, "升级 · 10 金币");
   await expect(page.getByText(/鱼竿 Lv.2.*金币 0/)).toBeVisible();
 });
-test("Playground games honor turns, scores, cat state and vote privacy", async ({
+for (const channel of ["web", "bilibili", "douyin"]) {
+  test(
+    channel +
+      " hides multiplayer even with old links, favorites and recent history",
+    async ({ page }) => {
+      await page.addInitScript((ids) => {
+        for (const key of ["fav", "recent"])
+          localStorage.setItem("playpocket:" + key, JSON.stringify(ids));
+      }, multiplayer);
+      await page.goto("/" + channel + "/#party");
+      await expect(page.locator("article")).toHaveCount(9);
+      await expect(
+        page.getByRole("button", { name: "最近玩过", exact: true }),
+      ).toHaveCount(0);
+      await click(page, "我的收藏");
+      await expect(page.locator("article")).toHaveCount(0);
+      await click(page, "插件管理");
+      await click(page, "全部显示");
+      for (const x of catalog.filter((x) => multiplayer.includes(x.id)))
+        await expect(
+          page.getByRole("switch", { name: x.name, exact: true }),
+        ).toHaveCount(0);
+      await click(page, "完成");
+      await click(page, "全部");
+      for (const id of multiplayer) {
+        await page.goto("/" + channel + "/#" + id);
+        await expect(page.locator("article")).toHaveCount(
+          channel === "web" ? 31 : 19,
+        );
+        await expect(page.locator("section.game")).toHaveCount(0);
+      }
+      if (channel === "web") {
+        await page.getByRole("searchbox").fill("骰子壶");
+        await expect(page.locator("article")).toHaveCount(0);
+      }
+    },
+  );
+}
+test("optional multiplayer plugins still work with an explicit operator override", async ({
   page,
 }) => {
+  await page.route("**/plugins.json", (route) =>
+    route.fulfill({ json: { enabled: multiplayer } }),
+  );
+  await page.goto("/web/#chess");
+
+  await click(page, "e2");
+  await click(page, "e4");
+  await expect(page.getByText(/黑方走棋/)).toBeVisible();
+  await click(page, "悔棋");
+
   await page.goto("/web/#party");
   await click(page, "真心话");
   await expect(page.locator(".panel h3")).not.toBeEmpty();
@@ -354,9 +401,6 @@ test("Playground games honor turns, scores, cat state and vote privacy", async (
   await page.goto("/web/#coins");
   for (const n of [0, 2, 1]) await click(page, n + " 枚");
   await expect(page.locator(".panel p")).toHaveCount(3);
-  await page.goto("/web/#rsc");
-  await click(page, "布");
-  await expect(page.locator(".panel h3")).toHaveText(/赢|平手/);
   await page.goto("/web/#roulette");
   await page.getByText("戳一下").waitFor();
   for (let i = 0; i < 6 && (await page.getByText("戳一下").isVisible()); i++)
@@ -371,6 +415,11 @@ test("Playground games honor turns, scores, cat state and vote privacy", async (
     if (i === 0) await expect(page.locator(".panel")).not.toContainText("猫");
   }
   await expect(page.locator(".panel p").first()).toContainText(/猫\s*2 票/);
+});
+test("solo rock paper scissors and cat care", async ({ page }) => {
+  await page.goto("/web/#rsc");
+  await click(page, "布");
+  await expect(page.locator(".panel h3")).toHaveText(/赢|平手/);
   await page.goto("/web/#cybercat");
   await click(page, "布偶猫");
   await click(page, "喂猫");
@@ -437,7 +486,7 @@ if (process.env.ZBPDATA_ZIP) {
     await images(1);
     await click(page, "返回首页");
     await click(page, "全部");
-    await expect(page.locator("article")).toHaveCount(catalog.length);
+    await expect(page.locator("article")).toHaveCount(solo.length);
     for (const [id, count] of Object.entries({
       kuji: 100,
       hitokoto: 1086,

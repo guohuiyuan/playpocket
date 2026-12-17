@@ -4,12 +4,12 @@
     "idiom",
     "cybercat",
     "pitch",
-    "party",
-    "mcfish",
     "memory",
-    "dicejar",
+    "mcfish",
+    "life",
+    "rsc",
     "word",
     "music"
   ],
-  "disabled": []
+  "disabled": ["party", "dicejar", "coins", "roulette", "vote", "chess"]
 }

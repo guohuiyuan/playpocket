@@ -96,3 +96,21 @@ test("full source dictionaries and compressed data", () => {
     idioms.every((x) => x[0].length === 4 && x[1].split(" ").length === 4),
   );
 });
+
+import { idiomHint } from "../src/play.ts";
+test("idiom opening clues cover the full dictionary without spelling out answers", () => {
+  const rows = data("idiom");
+  assert.equal(
+    idiomHint(["画蛇添足", "p", "比喻画蛇添足，多此一举。", "", ""]),
+    "比喻□□□□，多此一举。",
+  );
+  assert.equal(
+    idiomHint(["画蛇添足", "p", "-", "", "真是画蛇添足！"]),
+    "真是□□□□！",
+  );
+  assert.equal(idiomHint(["画蛇添足", "p", "-", "", "无"]), "完整读音 · p");
+  for (const row of rows) {
+    const clue = idiomHint(row);
+    assert.ok(clue.length > 1 && !clue.includes(row[0]), row[0]);
+  }
+});

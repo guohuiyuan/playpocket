@@ -2,6 +2,8 @@
 
 按固定提交的 plugin/ 一级目录核对。相同目录下的子玩法分开列出。一个目录可对应多项玩法，也可能只移植其中一部分。配置使用网页 ID。
 
+三个渠道默认仅开放单人玩法。已实现的 `party`、`dicejar`、`coins`、`roulette`、`vote`、`chess` 均已下架。
+
 ## [ZeroBot-Plugin-Playground](https://github.com/FloatTech/ZeroBot-Plugin-Playground/tree/bd85512a5491232380817ff7b8aea150cf42ea2e/plugin) · 29 个目录
 
 | 目录 | 网页 ID 或处理情况 |
