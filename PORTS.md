@@ -142,7 +142,7 @@
 | [wallet](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wallet) | 依赖群事件、身份、计时或共享状态，未实现 |
 | [wantquotes](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wantquotes) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [warframeapi](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/warframeapi) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
-| [wife](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wife) | 单人 `dailywife` 每日抽取与收藏。看图猜角色 `wife` 支持 Wife 516 张、歌牌人物、原包角色和自带 ZIP，三次机会，候选可展开，网页与 B 站手输、抖音点选，答对、猜错用尽次数和超时均展示清晰图。可多次提示，提示和答错共用三次清晰度提升。移动端分为 wife 与 guess 两包。 |
+| [wife](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wife) | 单人 `dailywife` 每日抽取与收藏。看图猜角色 `wife` 支持 Wife 516 张、歌牌人物、原包角色和自带 ZIP，三次机会，展开候选后可直接点选，网页与 B 站也支持手输，答对、猜错用尽次数和超时均展示清晰图。可多次提示，提示和答错共用三次清晰度提升。移动端分为 wife 与 guess 两包。 |
 | [wordcount](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wordcount) | `words` 本地文本词频 |
 | [wordle](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wordle) | `word` 5–7 字母四级题库，原词典校验，无联网翻译 |
 | [wtf](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/wtf) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |

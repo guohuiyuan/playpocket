@@ -16,7 +16,7 @@ import { wifeURL, wifeFiles, useWifeArchive } from "../wife-source";
 import poems from "../packs/poems.json";
 import Pack from "../Pack.vue";
 const props = defineProps<{ restricted: boolean }>();
-const clickAnswers = import.meta.env.MODE === "douyin";
+const allowTyping = import.meta.env.MODE !== "douyin";
 const bundled = wives.filter((r) => offlineImages[r.path]);
 type Role = { name: string; work: string; path: string };
 const poets = poems.map((p) => ({
@@ -311,7 +311,7 @@ function answer(s: string) {
       <div class="answer-box">
         <template v-if="!out">
           <form
-            v-if="!clickAnswers"
+            v-if="allowTyping"
             @submit.prevent="answer(guess)"
             class="row guess-form"
           >
@@ -353,25 +353,22 @@ function answer(s: string) {
             </button>
             <button @click="next">跳过</button>
           </div>
-          <template v-if="showChoices">
-            <p v-if="!clickAnswers" class="ref-note">
-              候选仅供参考，请手动输入角色名
-            </p>
-            <div class="choices" aria-label="候选角色">
-              <template v-for="r of options" :key="r.name">
-                <button
-                  v-if="clickAnswers"
-                  :disabled="wrong.includes(clean(r.name))"
-                  @click="answer(r.name)"
-                >
-                  {{ r.name }}
-                </button>
-                <span v-else :class="{ miss: wrong.includes(clean(r.name)) }">{{
-                  r.name
-                }}</span>
-              </template>
-            </div>
-          </template>
+          <div
+            v-if="showChoices"
+            class="choices"
+            role="group"
+            aria-label="候选角色"
+          >
+            <button
+              v-for="r of options"
+              :key="r.name"
+              type="button"
+              :disabled="wrong.includes(clean(r.name))"
+              @click="answer(r.name)"
+            >
+              {{ r.name }}
+            </button>
+          </div>
         </template>
         <template v-else>
           <h3 role="status">{{ out }} · {{ question.name }}</h3>
@@ -463,7 +460,6 @@ function answer(s: string) {
   flex: 1;
   white-space: nowrap;
 }
-.game p.ref-note,
 .game p.source-note {
   font-size: 13px;
   margin: 6px auto;
@@ -476,15 +472,14 @@ function answer(s: string) {
   margin: 6px auto;
   overflow-wrap: anywhere;
 }
-.choices span {
-  padding: 7px 3px;
+.choices button {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-weight: 600;
-  background: var(--wash, #fff0f4);
-  border-radius: 10px;
   line-height: 1.3;
 }
-.miss {
-  opacity: 0.55;
+.choices button:disabled {
   text-decoration: line-through;
 }
 @media (min-width: 680px) {
@@ -520,10 +515,6 @@ function answer(s: string) {
     margin: 4px auto;
     font-size: 13px;
   }
-  .choices span {
-    padding: 3px;
-  }
-  .game p.ref-note,
   .game p.source-note {
     font-size: 12px;
     margin: 3px auto;

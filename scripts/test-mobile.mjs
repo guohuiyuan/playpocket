@@ -153,10 +153,8 @@ try {
       const choose = async (name) =>
         page.getByRole("button", { name, exact: true }).click();
       await choose("查看候选");
-      assert.equal(await page.locator(".choices span").count(), 4);
-      assert.equal(await page.locator(".choices button").count(), 0);
-      await page.locator(".choices span").first().click();
-      assert.equal(await input.inputValue(), "");
+      const choices = page.locator(".choices button");
+      assert.equal(await choices.count(), 4);
       await input.fill("输入中");
       for (const [width, height] of [
         [1440, 860],
@@ -174,7 +172,7 @@ try {
         assert.equal(await canvas.getAttribute("width"), "8");
         const fit = await page.evaluate(() => {
           const bounds = Array.from(
-            document.querySelectorAll(".choices span,input,button,canvas"),
+            document.querySelectorAll("input,button,canvas"),
           ).map((e) => e.getBoundingClientRect());
           return {
             width: document.documentElement.scrollWidth,
@@ -210,8 +208,11 @@ try {
         filename.indexOf("]") + 1,
         filename.lastIndexOf("."),
       );
-      await input.fill(answer);
-      await choose("提交");
+      await choose("查看候选");
+      await page
+        .locator(".choices")
+        .getByRole("button", { name: answer, exact: true })
+        .tap();
       await page.getByText(/答对了/).waitFor();
       const reveal = async () => {
         const img = page.locator(".crop img");
