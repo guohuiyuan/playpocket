@@ -6,7 +6,32 @@ const defaults = await json("public/plugins.json");
 await mkdir("dist", { recursive: true });
 for (const channel of ["web", "bilibili", "douyin"]) {
   const outDir = "dist/" + channel;
-  await build({ mode: channel, build: { outDir, emptyOutDir: true } });
+  await build({
+    mode: channel,
+    build: { outDir, emptyOutDir: true },
+    plugins:
+      channel === "web"
+        ? []
+        : [
+            {
+              name: "exclude-web-database",
+              enforce: "post",
+              generateBundle(_, bundle) {
+                // Vite emits the ?url asset before the channel-specific import is removed.
+                for (const file of Object.keys(bundle)) {
+                  if (!/^assets\/sql-wasm-.*\.wasm$/.test(file)) continue;
+                  if (
+                    Object.values(bundle).some(
+                      (v) => v.type === "chunk" && v.code.includes(file),
+                    )
+                  )
+                    throw Error("Unexpected database import: " + file);
+                  delete bundle[file];
+                }
+              },
+            },
+          ],
+  });
   await writeFile(outDir + "/LICENSE.txt", await readFile("LICENSE"));
   if (channel === "web") continue;
   const overrides = await json("config/" + channel + ".json");
