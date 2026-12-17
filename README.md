@@ -129,7 +129,7 @@ npm run preview
 | `dist/releases/douyin-canvas/` | 单画布工程，需用[抖音小站官方工具](https://creator.douyin.com/doubridge/sdk?tab=cli)注入 SDK 并转换。 |
 | `dist/releases/douyin/` | 授权并成功执行 pack-douyin.ps1 后生成，含 game.js。 |
 
-移动渠道各有七个包。main 是 21 款轻量合集。wife 为完整画面抽取，guess 为 516 张 Wife 和 48 张原包角色的像素猜题，最高 24×24。pig、today、tarot、genshin 分别为猪猪表情、每日一签、灵感牌阵和原神抽卡。每包小于 50,000,000 字节。移动版图片离线，动图使用最多 16 帧的图集。抖音版采用点按操作和平台存档，部分玩法简化，保留音效、暂停与安全区适配。网页版自由输入和图片导入功能不在移动包内。
+移动渠道各有七个包。main 是 21 款轻量合集。wife 为完整画面抽取，guess 为 516 张 Wife 和 48 张原包角色的像素猜题，最高 24×24。pig、today、tarot、genshin 分别为猪猪表情、每日一签、灵感牌阵和原神抽卡。B 站 wife 按审核回执移除一张图，保留 515 张。网页与抖音使用 516 张。针对已生成的分包，可将 POCKET_REVISE_BILI 设为相应 ID 后运行 npm run package:mobile 只更新该 Toy。每包小于 50,000,000 字节。移动版图片离线，动图使用最多 16 帧的图集。抖音版采用点按操作和平台存档，部分玩法简化，保留音效、暂停与安全区适配。网页版自由输入和图片导入功能不在移动包内。
 
 准备 Node.js 22.16+、ffmpeg 和两个原始 ZIP。默认从用户 Downloads 目录读取，可用 ZBPDATA_ZIP、ZBPWIFE_ZIP 指定绝对路径。运行以下命令。
 
@@ -141,7 +141,7 @@ pwsh -File dist/releases/pack-douyin.ps1 -VerifyOnly
 pwsh -File dist/releases/pack-douyin.ps1 -Login
 ```
 
-最后一步需要官方账号授权及 Edge，其他浏览器可传 -Browser 路径。脚本验证清单、调用官方模板、检查和打包，再分别验证 Feed 与详情场景，不执行上传。test:mobile 通过浏览器模拟 SDK 及半屏尺寸，发布前仍应在平台预览。dist 根的旧 H5 文件仅用于回归测试，发布以 releases 下的分包为准。CI 只部署网页。移动素材来自本机 ZIP，分发前请核实图片授权。
+最后一步需要官方账号授权及 Edge，其他浏览器可传 -Browser 路径。Windows 使用仓库 scripts/douyin-preview.mjs 配合官方模拟器和 Playwright 校验启动、出画与运行错误。单独解压工程时可传 -PreviewScript 指向已安装依赖的仓库中的脚本。脚本验证清单、调用官方模板、检查和打包，再分别验证 Feed 与详情场景，不执行上传。test:mobile 通过浏览器模拟 SDK 及半屏尺寸，发布前仍应在平台预览。dist 根的旧 H5 文件仅用于回归测试，发布以 releases 下的分包为准。CI 只部署网页。移动素材来自本机 ZIP，分发前请核实图片授权。
 
 ## 许可
 

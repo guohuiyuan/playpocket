@@ -4,6 +4,7 @@ param(
  [string]$Root = $PSScriptRoot,
  [string]$Cli,
  [string]$Browser,
+ [string]$PreviewScript,
  [switch]$Login,
  [switch]$VerifyOnly
 )
@@ -32,6 +33,12 @@ if(!$Cli){
    if((Get-FileHash -LiteralPath $Cli).Hash -ne 'D169A173DCCA14909415778564D0FAC2987D74ACA5ED3B25CD8AA33914CB61B2'){throw 'Pass the official Douyin CLI path via -Cli'}
  }
 }
+if($IsWindows -and !$PreviewScript){
+ $PreviewScript=Join-Path $PSScriptRoot 'douyin-preview.mjs'
+ if(!(Test-Path -LiteralPath $PreviewScript)){$PreviewScript=Join-Path $PSScriptRoot '../../scripts/douyin-preview.mjs'}
+ if(!(Test-Path -LiteralPath $PreviewScript)){$PreviewScript=Join-Path $HOME 'code/aiwork/playpocket/scripts/douyin-preview.mjs'}
+ if(!(Test-Path -LiteralPath $PreviewScript)){throw 'Pass -PreviewScript pointing to scripts/douyin-preview.mjs in the installed PlayPocket project'}
+}
 if(!$Browser){$Browser = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft/Edge/Application/msedge.exe'}
 if(!(Test-Path -LiteralPath $Browser)){throw 'Set -Browser to your Chrome/Chromium executable'}
 & $Cli auth status --json | Out-Null
@@ -43,6 +50,7 @@ if($LASTEXITCODE -ne 0){
 $work=Join-Path ([IO.Path]::GetTempPath()) ('playpocket-'+[guid]::NewGuid().ToString('N'))
 $template=Join-Path $work 'template'
 New-Item -ItemType Directory -Path $work | Out-Null
+Write-Output "Reports in $work"
 & $Cli template $template --engine canvas --json | Out-Null
 if($LASTEXITCODE){throw 'Official template generation failed'}
 $target=Join-Path $Root 'douyin'
@@ -53,7 +61,7 @@ function Invoke-PocketCheck([string]$Log,[string[]]$Options){
  $raw | Set-Content -LiteralPath $Log -Encoding utf8
  if($code -or !(($raw -join [Environment]::NewLine | ConvertFrom-Json).ok)){throw "CLI check failed. See $Log"}
 }
-foreach ($pack in $packs) {
+foreach ($pack in ($packs | Sort-Object {if($_.name -match 'guess'){0}else{1}})) {
  $id = [IO.Path]::GetFileNameWithoutExtension($pack.name)
  $dir = Join-Path $work $id
  [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $Root $pack.name), $dir)
@@ -69,6 +77,11 @@ foreach ($pack in $packs) {
    if(!$archive.GetEntry('game.js') -or (Get-Item $candidate).Length -ge 50000000){throw "Invalid game entry or oversize package $id"}
  } finally {$archive.Dispose()}
  foreach($scene in 'feed','detail'){
+   if($IsWindows){
+     & node $PreviewScript $Cli $candidate $scene $Browser (Join-Path $work "$id-$scene")
+     if($LASTEXITCODE){throw "Simulator failed, see $work / $id-$scene"}
+     continue
+   }
    Invoke-PocketCheck (Join-Path $work "$id-$scene.json") @('preview',$candidate,'--scene',$scene,'--selftest-browser',$Browser,'--dpr','both','--evidence',(Join-Path $work "$id-$scene"))
  }
  Copy-Item -LiteralPath $candidate -Destination $target -Force

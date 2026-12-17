@@ -5,7 +5,11 @@ import { game } from "pocket:game";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const host = typeof dy !== "undefined" ? dy : null;
-const signal = host?.deferFeedReady();
+let signal;
+if (!__BILI__ && typeof dy !== "undefined") {
+  const ready = dy.deferFeedReady();
+  signal = () => ready();
+}
 const main = bundle === "main";
 const ink = "#302a46",
   pink = "#d83970",
@@ -237,10 +241,15 @@ function art(key, x, t, width, height, mode = "contain") {
     width / sw,
     height / sh,
   );
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, t, width, height);
-  ctx.clip();
+  // The host lacks path clipping. Crop the source rectangle before drawing.
+  if (mode === "cover") {
+    const cw = Math.min(sw, width / ratio),
+      ch = Math.min(sh, height / ratio);
+    sx += (sw - cw) / 2;
+    sy += (sh - ch) / 2;
+    sw = cw;
+    sh = ch;
+  }
   ctx.drawImage(
     pic,
     sx,
@@ -252,7 +261,6 @@ function art(key, x, t, width, height, mode = "contain") {
     sw * ratio,
     sh * ratio,
   );
-  ctx.restore();
 }
 function photo(path, height = 210) {
   box(14, y, 332, height, "white");
@@ -306,7 +314,7 @@ function home() {
     hero = short ? 68 : 110;
   box(14, y, 332, hero, "#f9cdda", 17);
   ctx.save();
-  ctx.clip();
+  if (__BILI__) ctx.clip();
   art("spring.jpg", 14, y, 332, hero, "cover");
   box(14, y, 332, hero, "rgba(49,29,69,.37)", 16);
   ctx.restore();
@@ -334,7 +342,7 @@ function home() {
     const ht = short ? 58 : 85;
     box(14, y, 332, ht, "white");
     ctx.save();
-    ctx.clip();
+    if (__BILI__) ctx.clip();
     art("lake.png", 14, y, 118, ht, "cover");
     ctx.restore();
     text("像素钓鱼", 143, y + ht * 0.37, 17, ink, true, "left");
@@ -386,7 +394,12 @@ function home() {
 function draw() {
   clearTimeout(timer);
   pace = Infinity;
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  if (host) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#fff5f7";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  ctx.setTransform(scale, 0, 0, scale, (left * scale) / cssScale, 0);
   ctx.fillStyle = "#fff5f7";
   ctx.fillRect(0, 0, w, h);
   const start = top + 48,
@@ -396,7 +409,7 @@ function draw() {
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, start, w, end - start);
-  ctx.clip();
+  if (__BILI__) ctx.clip();
   if (id === "main") home();
   else
     game({
@@ -435,6 +448,11 @@ function draw() {
       },
     });
   ctx.restore();
+  if (!__BILI__) {
+    ctx.fillStyle = "#fff5f7";
+    ctx.fillRect(0, 0, w + 1, start);
+    ctx.fillRect(0, end, w + 1, h - end);
+  }
   const length = y + offset - end;
   limit = length > 0 ? Math.ceil(length + (main ? 48 : 0)) : 0;
   if (offset > limit) {
@@ -543,30 +561,48 @@ function draw() {
   }
   if (pace !== Infinity) timer = setTimeout(request, pace);
 }
+let left = 0,
+  cssScale = 1;
 function resize() {
-  const bounds = host?.getSafeArea?.()?.safeArea;
+  const snapshot = host?.getSafeArea?.();
+  const bounds = snapshot?.safeArea;
   const width = window.innerWidth,
     height = window.innerHeight;
   if (!width || !height) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
-  scale = canvas.width / w;
+  // Keep the right rail of host controls outside the playable region.
+  left = Math.max(0, bounds?.left ?? bounds?.x ?? 0);
+  let right = Math.min(width, bounds?.right ?? left + (bounds?.width ?? width));
+  for (const rect of snapshot?.avoidAreas ?? []) {
+    if (
+      rect.left > width * 0.67 &&
+      rect.top < (bounds?.bottom ?? height) &&
+      rect.bottom > (bounds?.top ?? 0)
+    )
+      right = Math.min(right, rect.left);
+  }
+  if (right <= left) {
+    left = 0;
+    right = width;
+  }
+  cssScale = (right - left) / w;
+  scale = (canvas.width / width) * cssScale;
   h = canvas.height / scale;
-  top = Math.max(0, ((bounds?.top ?? bounds?.y ?? 0) * w) / width);
+  top = Math.max(0, (bounds?.top ?? bounds?.y ?? 0) / cssScale);
   bottom = Math.max(
     0,
-    ((height -
-      (bounds?.bottom ?? (bounds?.y || 0) + (bounds?.height || height))) *
-      w) /
-      width,
+    (height -
+      (bounds?.bottom ?? (bounds?.y || 0) + (bounds?.height || height))) /
+      cssScale,
   );
   if (host && scene === "feed") bottom = Math.max(bottom, 96);
   request();
 }
 canvas.addEventListener("pointerup", (ev) => {
-  const x = (ev.clientX * w) / window.innerWidth,
-    t = (ev.clientY * w) / window.innerWidth;
+  const x = (ev.clientX - left) / cssScale,
+    t = ev.clientY / cssScale;
   const b = buttons.find(
     (a) => x >= a.x && x < a.x + a.width && t >= a.t && t < a.t + a.height,
   );

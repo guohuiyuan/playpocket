@@ -55,8 +55,16 @@ const symbols = {
   music: "♪",
   sleep: "☾",
 };
-const results = [];
-async function packZip(dir, id, platform, count) {
+// Preserve the other already submitted archives when revising one Bilibili Toy.
+const revise = process.env.POCKET_REVISE_BILI;
+if (revise && !Object.hasOwn(sets, revise)) throw Error("Unknown Toy");
+const results = revise
+  ? (await read(output + "/manifest.json")).filter(
+      (r) => r.name !== "bilibili/" + revise + ".zip",
+    )
+  : [];
+const excluded = new Set(["wives/[宝可梦]沙奈朵.jpeg"]);
+async function packZip(dir, id, platform, count, omit = new Set()) {
   const entries = {};
   for (const f of await readdir(dir, {
     recursive: true,
@@ -65,6 +73,7 @@ async function packZip(dir, id, platform, count) {
     if (!f.isFile()) continue;
     const src = join(f.parentPath, f.name);
     const key = relative(dir, src).replaceAll("\\", "/");
+    if (omit.has(key)) continue;
     entries[key] = new Uint8Array(await readFile(src));
   }
   if (!entries["index.html"] || entries["index.html"].length > 1000000)
@@ -115,6 +124,7 @@ const tones = [262, 294, 330, 349, 392, 440, 494, 523];
 const temp = await mkdtemp(join(tmpdir(), "pocket-mobile-"));
 try {
   for (const [id, title] of Object.entries(sets)) {
+    if (revise && revise !== id) continue;
     const main = id === "main";
     const kit = "dist/mobile-media/" + id;
     const media = await read(kit + "/map.json");
@@ -212,7 +222,19 @@ try {
     for (const platform of main
       ? ["douyin-canvas"]
       : ["bilibili", "douyin-canvas"]) {
+      if (revise && platform !== "bilibili") continue;
       const dir = src;
+      const filterGallery = id === "wife" && platform === "bilibili";
+      const allowed = Object.fromEntries(
+        Object.entries(media).filter(
+          ([key]) => !filterGallery || !excluded.has(key),
+        ),
+      );
+      const includedWives = filterGallery
+        ? (await records("wives")).filter((file) =>
+            Object.hasOwn(allowed, "wives/" + file),
+          )
+        : null;
       await writeFile(
         join(dir, "index.html"),
         '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="openplay-orientation" content="portrait"><title>' +
@@ -235,6 +257,11 @@ try {
           {
             name: "pocket",
             setup(ctx) {
+              if (includedWives)
+                ctx.onLoad({ filter: /[\\/]packs[\\/]wives\.json$/ }, () => ({
+                  contents: JSON.stringify(includedWives),
+                  loader: "json",
+                }));
               ctx.onResolve({ filter: /^pocket:game$/ }, () => ({
                 path: resolve(
                   main ? "canvas/collection.js" : "canvas/standalone.js",
@@ -247,7 +274,7 @@ try {
               ctx.onLoad({ filter: /.*/, namespace: "pocket" }, () => ({
                 contents:
                   "export const " +
-                  Object.entries({ catalogue, id, media, title, pack })
+                  Object.entries({ catalogue, id, media: allowed, title, pack })
                     .map(([k, v]) => k + "=" + JSON.stringify(v))
                     .join(","),
               }));
@@ -255,7 +282,18 @@ try {
           },
         ],
       });
-      await packZip(dir, id, platform, count + (main ? 310 : 0));
+      const omit = new Set(
+        Object.keys(media)
+          .filter((k) => !Object.hasOwn(allowed, k))
+          .map((k) => media[k]),
+      );
+      await packZip(
+        dir,
+        id,
+        platform,
+        Object.keys(allowed).length + (main ? 310 : 0),
+        omit,
+      );
     }
   }
   await writeFile(output + "/manifest.json", JSON.stringify(results, null, 2));

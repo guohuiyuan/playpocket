@@ -63,7 +63,8 @@ try {
       if (dy)
         window.dy = {
           deferFeedReady: () => () => (window.ready = true),
-          getSafeArea: () => ({ safeArea: { top: 0, bottom: innerHeight } }),
+          getSafeArea: () =>
+            window.mockArea ?? { safeArea: { top: 0, bottom: innerHeight } },
           onSafeAreaChange: () => {},
           onLifecycleChange: (fn) => {
             window.life = fn;
@@ -88,8 +89,14 @@ try {
         if (this.canvas.id === "game")
           window.labels.push({
             t: String(t),
-            x: (x * innerWidth) / 360,
-            y: (y * innerWidth) / 360,
+            x:
+              ((x * this.getTransform().a + this.getTransform().e) *
+                innerWidth) /
+              this.canvas.width,
+            y:
+              ((y * this.getTransform().d + this.getTransform().f) *
+                innerHeight) /
+              this.canvas.height,
           });
         return fill.call(this, t, x, y, ...a);
       };
@@ -201,6 +208,14 @@ try {
           assert.deepEqual(bad, []);
         }
       } else if (r.name.includes("/wife.")) {
+        if (!dy) {
+          assert.equal(r.assets, 515);
+          assert(!files["media/220.jpg"]);
+          assert(
+            !new TextDecoder().decode(files["main.js"]).includes("沙奈朵.jpeg"),
+          );
+        }
+        await has((dy ? "516" : "515") + " 位角色");
         await click("抽今日角色");
         await page.waitForTimeout(200);
         await shot("daily");
@@ -225,6 +240,27 @@ try {
         await click("跳过");
         await has("清晰度 1/4");
         await has("提示");
+        if (dy) {
+          await page.evaluate(() => {
+            window.mockArea = {
+              safeArea: { left: 12, top: 116, right: 378, bottom: 620 },
+              avoidAreas: [{ left: 329, top: 356, right: 390, bottom: 658 }],
+            };
+            window.life({ scene: "feed", visible: true });
+          });
+          await wait();
+          const skip = (await labels()).find((v) => v.t === "跳过");
+          assert(skip.x < 329 && skip.y > 116 && skip.y < 620);
+          await click("提示");
+          await has("清晰度 2/4");
+          await click("跳过");
+          await has("清晰度 1/4");
+          await page.evaluate(() => {
+            delete window.mockArea;
+            window.life({ scene: "detail", visible: true });
+          });
+          await wait();
+        }
         await click("原包角色 · 48");
         await click("Wife 图库 · 516");
       } else if (r.name.includes("pig")) {

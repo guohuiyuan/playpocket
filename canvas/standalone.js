@@ -77,7 +77,7 @@ export function game(u) {
           9,
         );
         if (j) {
-          ctx.clip();
+          if (__BILI__) ctx.clip();
           art(wives[dailyIndex(j, today)].path, -w / 2, -d / 2, w, d, "cover");
         } else {
           text("✦", 0, -d * 0.32, 16, "#ffdfad");
@@ -88,7 +88,7 @@ export function game(u) {
       }
       u.y = y + span + 12;
       line("今天会遇见谁？", 22, pink, true);
-      note("516 位角色 · 每天一次固定相遇");
+      note(wives.length + " 位角色 · 每天一次固定相遇");
       grid([["抽今日角色", draw, 1]]);
     } else {
       const role = wives[s.i],
