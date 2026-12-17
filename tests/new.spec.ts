@@ -24,9 +24,21 @@ for (const channel of ["web", "bilibili", "douyin"]) {
     await page.locator(".answers button").first().click();
     await expect(page.getByRole("status")).toBeVisible();
     await open("wife");
-    await expect(page.locator(".choices button")).toHaveCount(4);
+    const portrait = page.locator(".crop canvas");
+    await expect(portrait).toHaveAttribute("width", "8");
+    await expect(page.locator(".choices button")).toHaveCount(0);
     await click(page, "提示");
-    await page.locator(".choices button").first().click();
+    await expect(portrait).toHaveAttribute("width", "12");
+    await expect(page.getByRole("button", { name: "已提示" })).toBeDisabled();
+    await click(page, "查看候选");
+    await expect(page.locator(".choices button")).toHaveCount(4);
+    await click(page, "收起候选");
+    await expect(page.locator(".choices button")).toHaveCount(0);
+    await click(page, "跳过");
+    await expect(
+      page.getByRole("button", { name: "提示", exact: true }),
+    ).toBeEnabled();
+    await expect(portrait).toHaveAttribute("width", "8");
     await open("shindan");
     await click(page, "异世界转生");
     await click(page, "开始测定");

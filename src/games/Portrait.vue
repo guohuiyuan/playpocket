@@ -23,7 +23,8 @@ const game = shallowRef<Role[]>([]),
 let archive: Awaited<ReturnType<typeof index>> | undefined;
 const mode = ref("歌牌人物"),
   error = ref(""),
-  photo = ref(""),
+  canvas = ref<HTMLCanvasElement>(),
+  showChoices = ref(false),
   hint = ref(false),
   ready = ref(false);
 const source = computed(() =>
@@ -41,13 +42,39 @@ const question = ref<Role>(),
 const streak = ref(0),
   best = ref(load("portrait-best", 0)),
   seconds = ref(120);
+// The full image stays off screen, even when the answer is revealed.
+const sizes = [8, 12, 16, 24];
+const level = computed(() =>
+  Math.min(sizes.length - 1, wrong.value.length + Number(hint.value)),
+);
+let image: HTMLImageElement | undefined;
+function draw() {
+  const el = canvas.value;
+  if (!el || !image) return;
+  const w = image.naturalWidth,
+    h = image.naturalHeight;
+  // Focus on the illustration below the poem or the face in a tall wish strip.
+  const side = Math.min(w, h);
+  const focus =
+    mode.value === "原包角色" ? 0.39 : mode.value === "歌牌人物" ? 0.58 : 0.5;
+  const top = Math.max(0, Math.min(h - side, h * focus - side / 2));
+  const pixels = Math.min(
+    sizes[level.value],
+    Math.max(1, Math.floor(side / 2)),
+  );
+  el.width = el.height = pixels;
+  const ctx = el.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, (w - side) / 2, top, side, side, 0, 0, pixels, pixels);
+}
+watch(level, draw);
 let limit = 0,
   token = 0,
   objectURL = "";
 function clear() {
   token++;
   ready.value = false;
-  photo.value = "";
+  image = undefined;
   if (objectURL) URL.revokeObjectURL(objectURL);
   objectURL = "";
 }
@@ -67,6 +94,7 @@ async function next() {
   wrong.value = [];
   guess.value = "";
   hint.value = false;
+  showChoices.value = false;
   out.value = "";
   error.value = "";
   seconds.value = 120;
@@ -79,15 +107,22 @@ async function next() {
     ...shuffle(source.value.filter((x) => x.name !== q.name)).slice(0, 3),
   ]);
   try {
-    if (mode.value === "歌牌人物") photo.value = q.path;
+    const img = new Image();
+    if (mode.value === "歌牌人物") img.src = q.path;
     else {
       const blob =
         mode.value === "原包角色"
           ? await readImage(q.path)
           : await readFile(q.path, archive);
       if (id !== token) return;
-      photo.value = objectURL = URL.createObjectURL(blob);
+      img.src = objectURL = URL.createObjectURL(blob);
     }
+    await img.decode();
+    if (id !== token) return;
+    image = img;
+    draw();
+    limit = Date.now() + 120000;
+    ready.value = true;
   } catch {
     if (id === token) error.value = "图片读取失败，请重试或切换图库。";
   }
@@ -164,14 +199,9 @@ function answer(s: string) {
 }
 </script>
 <template>
-  <p>
-    从局部猜名字，每题 120 秒、三次机会。连对 {{ streak }} · 最佳 {{ best }}
-  </p>
-  <div class="row">
+  <div v-if="!restricted" class="row">
     <button
-      v-for="s in restricted
-        ? ['歌牌人物']
-        : ['歌牌人物', '原包角色', '我的图库']"
+      v-for="s in ['歌牌人物', '原包角色', '我的图库']"
       :class="{ on: mode === s }"
       @click="mode = s"
     >
@@ -187,76 +217,121 @@ function answer(s: string) {
   /></label>
   <p v-if="error" role="alert">{{ error }}</p>
   <template v-if="question">
-    <div class="crop" :class="{ strip: mode === '原包角色' }">
-      <img
-        v-if="photo"
-        :key="photo"
-        :src="photo"
-        :style="{
-          transform:
-            'scale(' +
-            (out
-              ? 1
-              : Math.max(1.25, 3 - wrong.length * 0.65 - (hint ? 0.65 : 0))) +
-            ')',
-        }"
-        alt="猜一猜"
-        @load="
-          ready = true;
-          limit = Date.now() + 120000;
-        "
-        @error="error = '无法显示这张图片'"
-      />
+    <div class="clues">
+      <p class="stats">
+        <span>{{ seconds }} 秒 · 剩 {{ 3 - wrong.length }} 次</span>
+        <span>连对 {{ streak }} · 最佳 {{ best }}</span>
+      </p>
+      <div class="crop">
+        <canvas
+          ref="canvas"
+          v-show="ready"
+          role="img"
+          :aria-label="'像素人物，清晰度第' + (level + 1) + '档，共四档'"
+        ></canvas>
+        <span v-if="!ready && !error">加载中…</span>
+      </div>
+      <p v-if="!out" class="hint" role="status">
+        <strong
+          >{{ wrong.length ? "猜错了 · " : "" }}清晰度 {{ level + 1 }} /
+          {{ sizes.length }}</strong
+        >
+        <span>{{
+          level === sizes.length - 1 ? "已达到提示上限" : "提示或答错会更清晰"
+        }}</span>
+      </p>
     </div>
     <template v-if="!out">
-      <p>
-        {{ seconds }} 秒 · 还可答 {{ 3 - wrong.length }} 次
-        <button @click="hint = true">提示</button>
-      </p>
-      <p v-if="hint || wrong.length || seconds <= 15">
-        {{ question.work }} · {{ question.name.length }} 字
-      </p>
-      <div class="choices">
+      <form v-if="!restricted" @submit.prevent="answer(guess)" class="row">
+        <input
+          aria-label="角色名"
+          v-model="guess"
+          placeholder="输入角色名"
+          maxlength="48"
+        />
+        <button class="btn" :disabled="!ready || !guess.trim()">提交</button>
+      </form>
+      <div class="row">
+        <button :disabled="!ready || hint" @click="hint = true">
+          {{ hint ? "已提示" : "提示" }}
+        </button>
+        <button
+          class="btn"
+          :disabled="!ready"
+          :aria-expanded="showChoices"
+          @click="showChoices = !showChoices"
+        >
+          {{ showChoices ? "收起候选" : "查看候选" }}
+        </button>
+        <button @click="next">跳过</button>
+      </div>
+      <div class="choices" v-if="showChoices">
         <button
           v-for="r of options"
-          :disabled="!ready || wrong.includes(r.name)"
+          :disabled="wrong.includes(r.name)"
           @click="answer(r.name)"
         >
           {{ r.name }}
         </button>
       </div>
-      <form v-if="!restricted" @submit.prevent="answer(guess)" class="row">
-        <input
-          aria-label="角色名"
-          v-model="guess"
-          placeholder="也可以自己填"
-          maxlength="48"
-        /><button :disabled="!ready">提交</button>
-      </form>
     </template>
-    <h3 v-else>{{ out }} · {{ question.name }}</h3>
-    <button class="btn" @click="next">{{ out ? "下一题" : "跳过" }}</button>
+    <template v-else>
+      <h3 role="status">{{ out }} · {{ question.name }}</h3>
+      <p>{{ question.work }}</p>
+      <button class="btn" @click="next">下一题</button>
+    </template>
   </template>
 </template>
 <style scoped>
 .crop {
-  width: min(100%, 235px);
+  width: min(100%, 240px);
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 16px;
   margin: auto;
   background: var(--wash);
+  display: grid;
+  place-items: center;
 }
-.crop img {
+.crop canvas {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  transform-origin: 50% 36%;
+  image-rendering: pixelated;
 }
-.strip img {
-  width: 44%;
-  object-fit: cover;
-  transform-origin: 50% 32%;
+.clues p {
+  display: flex;
+  gap: 0 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.hint strong {
+  color: var(--accent);
+}
+@media (max-width: 760px) and (max-height: 580px) {
+  .clues {
+    display: grid;
+    grid-template-columns: min(48%, clamp(96px, 100vh - 226px, 190px)) 1fr;
+    align-items: center;
+    gap: 0 6px;
+    max-width: 390px;
+    margin: auto;
+  }
+  .clues p {
+    flex-direction: column;
+    margin: 0;
+  }
+  .crop {
+    grid-area: 1 / 1 / 3 / 2;
+    width: 100%;
+  }
+  .game .choices {
+    margin: 5px auto 0;
+    gap: 5px;
+  }
+  .game .choices button:not(.btn):not(.tile) {
+    padding: 3px 4px;
+    font-size: 13px;
+  }
 }
 .choices {
   display: grid;

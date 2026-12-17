@@ -10,7 +10,7 @@ const entries: [string, string, string, number, string, string][] = [
   [
     "wife",
     "看图猜角色",
-    "看局部猜人物，三次机会揭晓答案",
+    "从像素块猜人物，答错会更清晰",
     1,
     "Portrait",
     "#fad5bd",

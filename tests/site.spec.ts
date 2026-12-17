@@ -626,10 +626,11 @@ if (process.env.ZBPDATA_ZIP) {
     await click(page, "原神十连");
     await images(10);
     await page.goto("/web/#wife");
-    await expect(page.locator(".crop img")).toHaveAttribute("src", /^blob:/);
-    await page
-      .locator(".crop img")
-      .evaluate((img: HTMLImageElement) => img.decode());
+    await expect(page.locator(".game button.on")).toHaveText("原包角色");
+    await expect(page.locator(".crop canvas")).toBeVisible();
+    await expect(page.locator(".crop canvas")).toHaveAttribute("width", "8");
+    await click(page, "提示");
+    await expect(page.locator(".crop canvas")).toHaveAttribute("width", "12");
     await page.goto("/web/#curse");
     await click(page, "完整原库");
     await expect(page.locator(".game")).toContainText("骂我 682 条");
