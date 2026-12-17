@@ -8,6 +8,14 @@ export const groups = [
 ];
 const entries: [string, string, string, number, string, string][] = [
   [
+    "dailywife",
+    "今日老婆 · Wife",
+    "每日抽角色，收藏喜欢的相遇",
+    1,
+    "DailyWife",
+    "#ffdae6",
+  ],
+  [
     "wife",
     "看图猜角色",
     "从像素块猜人物，答错会更清晰",

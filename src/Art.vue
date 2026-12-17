@@ -33,6 +33,7 @@ import {
 } from "lucide-vue-next";
 defineProps<{ id: string }>();
 const icons: Record<string, unknown> = {
+  dailywife: Heart,
   wife: MessageCircleQuestion,
   genshin: Sparkles,
   emojimix: Smile,

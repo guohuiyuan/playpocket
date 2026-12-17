@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from "vue";
 import { Chess } from "chess.js";
-import { connected } from "../material";
+import { connected as attached, offlineImages } from "../material";
+const connected = computed(
+  () => attached.value || !!offlineImages["Poker/Aheart.jpg"],
+);
 import Original from "../Original.vue";
 import files from "../packs/poker.json";
 import { shuffle } from "../core";

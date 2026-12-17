@@ -1,0 +1,265 @@
+import {
+  readFile,
+  writeFile,
+  mkdir,
+  cp,
+  readdir,
+  copyFile,
+  rm,
+  mkdtemp,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve, relative } from "node:path";
+import { build } from "esbuild";
+import { createServer } from "vite";
+import { h } from "vue";
+import { renderToString } from "vue/server-renderer";
+import { execFileSync } from "node:child_process";
+import { zipSync } from "fflate";
+import sharp from "sharp";
+import { createHash } from "node:crypto";
+import { resolveItems } from "../src/core.ts";
+
+const output = "dist/releases";
+const read = async (p) => JSON.parse(await readFile(p, "utf8"));
+const records = (n) => read("src/packs/" + n + ".json");
+const sets = {
+  main: "玩点啥",
+  wife: "今日老婆 · Wife",
+  guess: "看图猜角色",
+  pig: "猪猪表情",
+  today: "每日一签",
+  tarot: "灵感牌阵",
+  genshin: "原神抽卡模拟",
+};
+const symbols = {
+  emojimix: "☺",
+  moyucalendar: "月",
+  shindan: "✧",
+  hyaku: "歌",
+  fishing: "≈",
+  idiom: "成",
+  pitch: "♫",
+  cybercat: "猫",
+  mcfish: "鱼",
+  dish: "食",
+  word: "Aa",
+  wheel: "◎",
+  life: "✿",
+  emoji: "谜",
+  memory: "♣",
+  jp: "あ",
+  ac: "❄",
+  poker: "♠",
+  time: "◷",
+  music: "♪",
+  sleep: "☾",
+};
+const results = [];
+async function packZip(dir, id, platform, count) {
+  const entries = {};
+  for (const f of await readdir(dir, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (!f.isFile()) continue;
+    const src = join(f.parentPath, f.name);
+    const key = relative(dir, src).replaceAll("\\", "/");
+    entries[key] = new Uint8Array(await readFile(src));
+  }
+  if (!entries["index.html"] || entries["index.html"].length > 1000000)
+    throw Error("Bad entry");
+  const zip = zipSync(entries, { level: 6 });
+  if (
+    zip.length >= 50000000 ||
+    Object.values(entries).reduce((n, x) => n + x.length, 0) >
+      256 * 1024 ** 2 ||
+    Object.keys(entries).length > 10000
+  )
+    throw Error("Budget exceeded: " + id);
+  const name = platform + "/" + id + ".zip";
+  const file = join(output, name);
+  await mkdir(join(output, platform), { recursive: true });
+  await writeFile(file, zip);
+  results.push({
+    name,
+    title: sets[id],
+    assets: count,
+    bytes: zip.length,
+    sha256: createHash("sha256").update(zip).digest("hex"),
+  });
+  console.log(name, zip.length);
+}
+const mp3 = (source, seconds, dest) =>
+  execFileSync(
+    process.env.FFMPEG || "ffmpeg",
+    [
+      "-v",
+      "error",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      source,
+      "-t",
+      seconds,
+      "-ac",
+      "1",
+      "-b:a",
+      "64k",
+      dest,
+    ],
+    { windowsHide: true },
+  );
+const tones = [262, 294, 330, 349, 392, 440, 494, 523];
+const temp = await mkdtemp(join(tmpdir(), "pocket-mobile-"));
+try {
+  for (const [id, title] of Object.entries(sets)) {
+    const main = id === "main";
+    const kit = "dist/mobile-media/" + id;
+    const media = await read(kit + "/map.json");
+    const count = Object.keys(media).length;
+    const expected = {
+      main: 80,
+      wife: 516,
+      guess: 564,
+      pig: 1160,
+      today: 843,
+      tarot: 156,
+      genshin: 173,
+    };
+    if (count !== expected[id]) throw Error("Incomplete " + id + " assets");
+    const src = join(temp, id);
+    await mkdir(join(src, "media"), { recursive: true });
+    for (const val of Object.values(media)) {
+      const p = val.path || val;
+      if (!/^media\/\d+\.(jpg|png)$/.test(p)) throw Error("Invalid media path");
+      await copyFile(join(kit, p), join(src, p));
+    }
+    for (const f of ["LICENSE.txt", "THIRD_PARTY_NOTICES.txt"])
+      await copyFile("dist/web/" + f, join(src, f));
+    const pack =
+      id === "today"
+        ? { items: await records("fortune"), themes: await records("themes") }
+        : id === "tarot"
+          ? { items: await records("tarot"), spreads: await records("spreads") }
+          : id === "pig"
+            ? { items: await records("pig") }
+            : {};
+    const conf = await read("dist/douyin/plugins.json");
+    const catalogue = main
+      ? resolveItems(conf)
+          .filter((v) => v.id in symbols)
+          .map((x) => ({ ...x, symbol: symbols[x.id] }))
+      : [];
+    if (main) {
+      await cp("public/hyaku", join(src, "hyaku"), { recursive: true });
+      await cp("public/mix", join(src, "mix"), { recursive: true });
+      await sharp("public/spring-mobile.webp")
+        .resize(750)
+        .jpeg()
+        .toFile(join(src, "spring.jpg"));
+      await sharp("public/pixel-lake.svg", { density: 200 })
+        .resize(580)
+        .png()
+        .toFile(join(src, "lake.png"));
+      const server = await createServer({
+        server: { middlewareMode: true, hmr: false, watch: null },
+        appType: "custom",
+      });
+      try {
+        const Art = (await server.ssrLoadModule("/src/Art.vue")).default;
+        await mkdir(join(src, "icons"));
+        for (const item of catalogue) {
+          const svg = (await renderToString(h(Art, { id: item.id }))).replace(
+            "<svg ",
+            '<svg xmlns="http://www.w3.org/2000/svg" width="210" height="120" ',
+          );
+          await sharp(Buffer.from(svg))
+            .png()
+            .toFile(join(src, "icons", item.id + ".png"));
+        }
+      } finally {
+        await server.close();
+      }
+      await mkdir(join(src, "audio"));
+      tones.forEach((freq, i) =>
+        mp3("sine=frequency=" + freq, "0.48", join(src, "audio", i + ".mp3")),
+      );
+      mp3(
+        "anoisesrc=color=pink:amplitude=0.15",
+        "3",
+        join(src, "audio/wind.mp3"),
+      );
+      const b = join(temp, "bili-main");
+      await cp("dist/bilibili", b, { recursive: true });
+      const settings = await read(join(b, "plugins.json"));
+      settings.disabled.push("wife");
+      await writeFile(join(b, "plugins.json"), JSON.stringify(settings));
+      await cp(join(src, "media"), join(b, "media"), { recursive: true });
+      const html = await readFile(join(b, "index.html"), "utf8");
+      await writeFile(
+        join(b, "index.html"),
+        html.replace(
+          "</head>",
+          "<script>globalThis.pocketImages=" +
+            JSON.stringify(media).replaceAll("<", "\\u003c") +
+            "</script></head>",
+        ),
+      );
+      await packZip(b, id, "bilibili", count + 310);
+    }
+    for (const platform of main
+      ? ["douyin-canvas"]
+      : ["bilibili", "douyin-canvas"]) {
+      const dir = src;
+      await writeFile(
+        join(dir, "index.html"),
+        '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="openplay-orientation" content="portrait"><title>' +
+          title +
+          '</title><style>html,body{margin:0;overflow:hidden;background:#fff5f7}canvas{display:block;width:100vw;height:100vh;touch-action:none}</style></head><body><canvas id="game" aria-label="' +
+          title +
+          '"></canvas><script type="module" src="main.js"></script></body></html>',
+      );
+      await build({
+        entryPoints: ["canvas/main.js"],
+        bundle: true,
+        format: "iife",
+        minify: true,
+        target: "es2020",
+        charset: "utf8",
+        loader: { ".bin": "binary" },
+        outfile: join(dir, "main.js"),
+        define: { __BILI__: String(platform === "bilibili") },
+        plugins: [
+          {
+            name: "pocket",
+            setup(ctx) {
+              ctx.onResolve({ filter: /^pocket:game$/ }, () => ({
+                path: resolve(
+                  main ? "canvas/collection.js" : "canvas/standalone.js",
+                ),
+              }));
+              ctx.onResolve({ filter: /^pocket:config$/ }, () => ({
+                path: "config",
+                namespace: "pocket",
+              }));
+              ctx.onLoad({ filter: /.*/, namespace: "pocket" }, () => ({
+                contents:
+                  "export const " +
+                  Object.entries({ catalogue, id, media, title, pack })
+                    .map(([k, v]) => k + "=" + JSON.stringify(v))
+                    .join(","),
+              }));
+            },
+          },
+        ],
+      });
+      await packZip(dir, id, platform, count + (main ? 310 : 0));
+    }
+  }
+  await writeFile(output + "/manifest.json", JSON.stringify(results, null, 2));
+  await copyFile("scripts/pack-douyin.ps1", join(output, "pack-douyin.ps1"));
+} finally {
+  await rm(temp, { recursive: true, force: true });
+}

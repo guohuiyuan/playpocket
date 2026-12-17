@@ -4,6 +4,10 @@ type Entries = Map<string, FileEntry>;
 export const library = shallowRef<Entries>(new Map());
 export const online = ref(false);
 export const connected = computed(() => online.value || library.value.size > 0);
+// Offline artwork is injected only into the Bilibili mobile build.
+export const offlineImages: Record<string, string> =
+  (globalThis as typeof globalThis & { pocketImages?: Record<string, string> })
+    .pocketImages ?? {};
 const upstream =
   "https://raw.githubusercontent.com/FloatTech/zbpdata/4a77ed75d66709f9109005cd669dc328c5c044c7/";
 export function disconnect() {

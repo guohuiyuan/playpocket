@@ -8,7 +8,10 @@ import {
   readImage,
   library,
   online,
+  offlineImages,
 } from "../material";
+import { wives } from "../wives";
+import { wifeURL, wifeFiles, useWifeArchive } from "../wife-source";
 import poems from "../packs/poems.json";
 import Pack from "../Pack.vue";
 const props = defineProps<{ restricted: boolean }>();
@@ -18,21 +21,37 @@ const poets = poems.map((p) => ({
   work: p.kami,
   path: "./hyaku/" + p.no + ".jpg",
 }));
-const game = shallowRef<Role[]>([]),
+const baked = Object.keys(offlineImages)
+  .filter((k) => k.startsWith("Genshin/"))
+  .map((path) => ({
+    path,
+    name: path.split("/").pop()!.slice(0, -4).split("_").slice(1).join("_"),
+    work: "原包角色",
+  }));
+const game = shallowRef<Role[]>(baked),
   local = shallowRef<Role[]>([]);
 let archive: Awaited<ReturnType<typeof index>> | undefined;
-const mode = ref("歌牌人物"),
+const mode = ref(
+    !props.restricted &&
+      (wifeFiles.value || location.hostname === "guohuiyuan.github.io")
+      ? "Wife 图库"
+      : baked.length
+        ? "原包角色"
+        : "歌牌人物",
+  ),
   error = ref(""),
   canvas = ref<HTMLCanvasElement>(),
   showChoices = ref(false),
   hint = ref(false),
   ready = ref(false);
 const source = computed(() =>
-  mode.value === "歌牌人物"
-    ? poets
-    : mode.value === "原包角色"
-      ? game.value
-      : local.value,
+  mode.value === "Wife 图库"
+    ? wives
+    : mode.value === "歌牌人物"
+      ? poets
+      : mode.value === "原包角色"
+        ? game.value
+        : local.value,
 );
 const question = ref<Role>(),
   options = ref<Role[]>([]),
@@ -56,11 +75,17 @@ function draw() {
   // Focus on the illustration below the poem or the face in a tall wish strip.
   const side = Math.min(w, h);
   const focus =
-    mode.value === "原包角色" ? 0.39 : mode.value === "歌牌人物" ? 0.58 : 0.5;
+    mode.value === "Wife 图库"
+      ? 0
+      : mode.value === "原包角色"
+        ? 0.39
+        : mode.value === "歌牌人物"
+          ? 0.58
+          : 0.5;
   const top = Math.max(0, Math.min(h - side, h * focus - side / 2));
   const pixels = Math.min(
     sizes[level.value],
-    Math.max(1, Math.floor(side / 2)),
+    baked.length ? 24 : Math.max(1, Math.floor(side / 2)),
   );
   el.width = el.height = pixels;
   const ctx = el.getContext("2d")!;
@@ -104,11 +129,27 @@ async function next() {
   question.value = q;
   options.value = shuffle([
     q,
-    ...shuffle(source.value.filter((x) => x.name !== q.name)).slice(0, 3),
+    ...shuffle(
+      Array.from(
+        new Map(
+          source.value.filter((x) => x.name !== q.name).map((x) => [x.name, x]),
+        ).values(),
+      ),
+    ).slice(0, 3),
   ]);
   try {
     const img = new Image();
-    if (mode.value === "歌牌人物") img.src = q.path;
+    if (mode.value === "Wife 图库") {
+      const url = await wifeURL(q.path);
+      if (id !== token) {
+        if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+        return;
+      }
+      if (url.startsWith("blob:")) objectURL = url;
+      img.referrerPolicy = "no-referrer";
+      img.src = url;
+    } else if (offlineImages[q.path]) img.src = offlineImages[q.path];
+    else if (mode.value === "歌牌人物") img.src = q.path;
     else {
       const blob =
         mode.value === "原包角色"
@@ -136,7 +177,7 @@ if (import.meta.env.MODE !== "bilibili" && import.meta.env.MODE !== "douyin") {
       cleanup(() => (valid = false));
       game.value = [];
       if (!connected.value) {
-        mode.value = "歌牌人物";
+        if (mode.value === "原包角色") mode.value = "歌牌人物";
         return;
       }
       const { pool, picture } = await import("../wish");
@@ -148,7 +189,7 @@ if (import.meta.env.MODE !== "bilibili" && import.meta.env.MODE !== "douyin") {
             work: x.kind + " · " + x.stars + " 星",
             path: picture(x.path),
           }));
-        mode.value = "原包角色";
+        if (mode.value === "歌牌人物") mode.value = "原包角色";
       }
     },
     { immediate: true },
@@ -161,6 +202,11 @@ async function upload(e: Event) {
   input.value = "";
   try {
     const files = await index(file);
+    if (useWifeArchive(files)) {
+      if (mode.value === "Wife 图库") await next();
+      else mode.value = "Wife 图库";
+      return;
+    }
     const roles: Role[] = [];
     for (const path of files.keys()) {
       const m = path.match(
@@ -199,15 +245,21 @@ function answer(s: string) {
 }
 </script>
 <template>
-  <div v-if="!restricted" class="row">
+  <div v-if="!restricted || baked.length" class="row">
     <button
-      v-for="s in ['歌牌人物', '原包角色', '我的图库']"
+      v-for="s in restricted
+        ? ['原包角色', '歌牌人物']
+        : ['Wife 图库', '歌牌人物', '原包角色', '我的图库']"
       :class="{ on: mode === s }"
       @click="mode = s"
     >
       {{ s }}
     </button>
   </div>
+  <p v-if="mode === 'Wife 图库'">
+    Wife · 516 张 ·
+    {{ wifeFiles ? "本地原图" : "在线原图，可在我的图库导入 ZIP" }}
+  </p>
   <Pack v-if="mode === '原包角色' && !connected && !restricted" />
   <label v-if="mode === '我的图库' && !restricted"
     >导入 ZIP · 至少四张 [作品]角色名.png<input

@@ -1,0 +1,55 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+const files: string[] = JSON.parse(
+  readFileSync("src/packs/wives.json", "utf8"),
+);
+test("Wife daily result, favorites and shared offline gallery", async ({
+  page,
+}) => {
+  const file = process.env.ZBPWIFE_ZIP;
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("https://raw.githubusercontent.com/**", (route) => {
+    if (file) errors.push("unexpected network");
+    const path =
+      "wives/" +
+      decodeURIComponent(
+        new URL(route.request().url()).pathname.split("/").pop()!,
+      );
+    if (!files.includes(path.slice(6))) errors.push(path);
+    return route.fulfill({ path: "public/spring-mobile.webp" });
+  });
+  const click = async (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.goto("/web/#dailywife");
+  if (file) {
+    await page.locator(".game input[type=file]").setInputFiles(file);
+    await expect(page.locator(".game label")).toContainText("516 张");
+  }
+  await click("抽今日角色");
+  const photo = page.locator(".game figure img");
+  await photo.evaluate((img: HTMLImageElement) => img.decode());
+  const caption = page.locator(".game figcaption");
+  const today = await caption.innerText();
+  await click("收藏角色");
+  await click("随机换一位");
+  await expect(caption).not.toHaveText(today);
+  await click("回到今日");
+  await expect(caption).toHaveText(today);
+  await page.goto("/web/#wife");
+  if (!file) await click("Wife 图库");
+  await expect(page.locator(".game button.on")).toHaveText("Wife 图库");
+  const canvas = page.locator(".crop canvas");
+  await expect(canvas).toBeVisible();
+  await expect(canvas).toHaveAttribute("width", "8");
+  await expect(page.locator(".choices button")).toHaveCount(0);
+  await click("提示");
+  await expect(canvas).toHaveAttribute("width", "12");
+  await click("查看候选");
+  await expect(page.locator(".choices button")).toHaveCount(4);
+  await page.goto("/web/#dailywife");
+  await click("抽今日角色");
+  await expect(caption).toHaveText(today);
+  await expect(page.getByText("取消收藏", { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});

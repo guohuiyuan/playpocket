@@ -213,5 +213,6 @@ https://commons.wikimedia.org/wiki/File:Hyakuninisshu_001.jpg
 Emoji Kitchen combination images: Google, via https://www.gstatic.com/android/keyboard/emojikitchen/
 For public/mix/uLEFT_uRIGHT.png, use the date for LEFT from src/packs/emojidates.json and the path DATE/uLEFT/uLEFT_uRIGHT.png.
 Character and weapon names, and selected Diana and Curse texts: FloatTech/zbpdata, referenced above.
-Character and weapon illustrations are read only on request from the selected material source.
+Wife gallery index and artwork: https://github.com/FloatTech/zbpwife/tree/e1dba6b28d652ab6f23087a539abf3ab398bb5cb
+The web edition reads original illustrations on demand. Local mobile packages include resized or pixelated copies.
 Third-party imagery and trademarks remain with their respective holders.

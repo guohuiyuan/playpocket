@@ -50,6 +50,7 @@ for (const channel of ["web", "bilibili", "douyin"]) {
             "fadian",
             "symbols",
             "reborn",
+            "dailywife",
             "genshin",
             "diana",
             "curse",
@@ -433,7 +434,7 @@ for (const channel of ["web", "bilibili", "douyin"]) {
       for (const id of hidden) {
         await page.goto("/" + channel + "/#" + id);
         await expect(page.locator("article")).toHaveCount(
-          channel === "web" ? 37 : 22,
+          channel === "web" ? 38 : 22,
         );
         await expect(page.locator("section.game")).toHaveCount(0);
       }

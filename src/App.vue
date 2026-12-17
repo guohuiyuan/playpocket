@@ -37,7 +37,7 @@ import {
   type Item,
 } from "./core";
 import Pack from "./Pack.vue";
-import { mount, connected } from "./material";
+import { mount, connected, connect } from "./material";
 import Art from "./Art.vue";
 import Wave from "./koharu/Wave.vue";
 const restricted =
@@ -48,6 +48,7 @@ if (
   new URLSearchParams(location.search).has("local")
 )
   mount();
+if (!restricted && location.hostname === "guohuiyuan.github.io") connect();
 const modules =
   import.meta.env.MODE === "bilibili" || import.meta.env.MODE === "douyin"
     ? import.meta.glob([
@@ -56,6 +57,7 @@ const modules =
         "!./games/Library.vue",
         "!./games/Essay.vue",
         "!./games/Curse.vue",
+        "!./games/DailyWife.vue",
         "!./games/Wish.vue",
         "!./games/Pig.vue",
         "!./games/Posts.vue",

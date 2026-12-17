@@ -2,7 +2,7 @@
 
 [打开网页](https://guohuiyuan.github.io/playpocket/) · [配置插件](public/plugins.json) · [构建记录](https://github.com/guohuiyuan/playpocket/actions) · [AGPL v3](LICENSE)
 
-一个单页的互动口袋。首页可以按分类找玩法、随机打开、收藏，或者通过右上角的管理按钮隐藏不常用的插件。所有玩法在浏览器执行，无需账号和业务后端。默认只加载同源资源。可选的「在线原图」会从 GitHub 读取固定版本的上游静态文件。存档和偏好只保存在当前浏览器，清除站点数据会丢失进度。
+一个单页的互动口袋。首页可以按分类找玩法、随机打开、收藏，或者通过右上角的管理按钮隐藏不常用的插件。所有玩法在浏览器执行，无需账号和业务后端。GitHub Pages 按需读取固定版本的上游原图。也可选择本地素材 ZIP。存档和偏好只保存在当前浏览器，清除站点数据会丢失进度。
 
 ![Astro Koharu 的春日封面](public/spring.webp)
 
@@ -10,7 +10,7 @@
 
 首页使用 [Astro Koharu](https://github.com/cosZone/astro-koharu/tree/e91d3859f72d18a47a149507f00b77b4c2b7ad72) 的 Vue 移植版，沿用原有 Vite 构建。保留主题封面、三层波浪、两栏布局、粉蓝配色、夜樱模式和圆形主题切换，并为游戏主页重写导航、推荐与卡片。点击月亮切换深浅色，插件管理可关闭动画，也会尊重系统减少动态效果设置。[适配与来源](src/koharu/README.md)
 
-三个渠道的站长推荐均为[像素钓鱼](https://guohuiyuan.github.io/playpocket/#mcfish)，另有九个精选玩法。「全部」保留所有当前渠道可用的插件，网页的搜索也覆盖未精选的插件。收藏、最近玩过、主题与小游戏进度保存在本机。
+三个渠道合集的站长推荐均为[像素钓鱼](https://guohuiyuan.github.io/playpocket/#mcfish)，网页版另有九个精选玩法。「全部」保留所有当前渠道可用的插件，网页的搜索也覆盖未精选的插件。收藏、最近玩过、主题与小游戏进度保存在本机。
 
 - 悠闲钓鱼等咬钩后在绿色区域收线，连钓和完美收线都会增加获得稀有鱼的机会。继续沿用旧版鱼获、金币和装备。
 - 猜成语和猜单词提供按本地日期轮换的每日一题以及自由练习。每个词长独立记录，练习不消耗每日机会。
@@ -26,7 +26,7 @@
 
 | 分类 | 名称和配置 ID |
 | --- | --- |
-| 小游戏 | 看图猜角色 `wife`、原神抽卡 `genshin`、悠闲钓鱼 `fishing`、翻牌记忆 `memory`、随机抽牌 `poker` |
+| 小游戏 | 今日老婆 · Wife `dailywife`、看图猜角色 `wife`、原神抽卡 `genshin`、悠闲钓鱼 `fishing`、翻牌记忆 `memory`、随机抽牌 `poker` |
 | 涨知识 | 百人一首 `hyaku`、猜成语 `idiom`、猜单词 `word`、表情猜谜 `emoji`、日语小测 `jp` |
 | 趣味测试 | 骂人反击 `curse`、Shindan 测定 `shindan`、音感挑战 `pitch`、人生重开 `life`、灵感牌阵 `tarot`、每日一签 `today` |
 | 生活助手 | 摸鱼日历 `moyucalendar`、今天吃什么 `dish`、幸运转盘 `wheel`、口袋空调 `ac`、下班倒计时 `time`、早晚打卡 `sleep`、抽签盒 `lots` |
@@ -39,8 +39,9 @@
 
 - [像素钓鱼](https://guohuiyuan.github.io/playpocket/#mcfish) 每天 50 竿。选择单钓、10 竿、50 竿或自选次数，在背包点物品买卖、切换或维修。工坊支持任选三竿合成、批量合成、附魔与净化。「规则」展示当前装备下的实际概率。三叉戟每次结算三份收获，美西螈每次吃三条鱼，口粮不足时停止。
 - 商店使用本机金币、库存和每日行情，固定补货代替玩家供货。交易鱼竿每日限 10 根，其他物品每日限购 30 件。普通购买每满 20 笔获三张半价券。卖出扣 20% 手续费，可用唱片翻倍，垃圾可整批回收。旧档沿用 `mcfish-v1`，保留当前装备和背包，旧备用竿按满耐久无附魔迁移。
-- [看图猜角色](https://guohuiyuan.github.io/playpocket/#wife) 每题两分钟三次机会，候选默认收起，点击「查看候选」可选答。每题可主动提示一次，每次答错也会让像素块变细一档。四档分别为 8、12、16、24 格，揭晓答案时仍保留马赛克。默认使用歌牌人物，网页连接原包可玩 48 位角色，也可以导入自备 ZIP，至少包含四个文件名如 `[作品]人物名.jpg` 的不同人物。上游 Wife 子模块未打包。
-- [原神抽卡](https://guohuiyuan.github.io/playpocket/#genshin) 沿用机器人插件的 173 项索引、两种十连模式与保底计数。只在本机模拟，无付费功能。网页连接素材后从 Genshin.zip 读取图片。抽卡、小作文和骂人反击仅在网页版和本地版展示。
+- [今日老婆 · Wife](https://guohuiyuan.github.io/playpocket/#dailywife) 从 [zbpwife](https://github.com/FloatTech/zbpwife/tree/e1dba6b28d652ab6f23087a539abf3ab398bb5cb) 的 516 张图中按本地日期和设备存档抽取，随机换一位不覆盖今日结果。可收藏、回看、查看原图。这里或猜角色的「我的图库」导入 zbpwife-main.zip 后，同一页面的两个玩法共用原图。
+- [看图猜角色](https://guohuiyuan.github.io/playpocket/#wife) 每题两分钟三次机会，候选默认收起，点击「查看候选」可选答。每题可主动提示一次，每次答错也会让像素块变细一档。四档分别为 8、12、16、24 格，揭晓答案时仍保留马赛克。Pages 默认使用 Wife 图库，另有歌牌人物，连接 zbpdata 原包可玩 48 位角色，也可以导入自备 ZIP，至少包含四个文件名如 `[作品]人物名.jpg` 的不同人物。
+- [原神抽卡](https://guohuiyuan.github.io/playpocket/#genshin) 沿用机器人插件的 173 项索引、两种十连模式与保底计数。只在本机模拟，无付费功能。网页连接素材后从 Genshin.zip 读取图片。小作文和骂人反击仅在网页版和本地版展示。
 - [表情组合](https://guohuiyuan.github.io/playpocket/#emojimix) 提供 20 个表情、210 个离线组合。网页展开更多表情并点击在线查找时，会用所选的两个码点向 Google 表情厨房查找原图，取不到时可以继续用离线组合。
 - [百人一首](https://guohuiyuan.github.io/playpocket/#hyaku) 有 100 张歌牌、读音、按编号浏览、随机与对下句。朗读依赖设备的日语语音。和歌和图像索引来自[クジラ Web API](https://api.aoikujira.com/index.php?hyakunin-data=&show=)，绘札来自 Wikimedia Commons。
 - [摸鱼日历](https://guohuiyuan.github.io/playpocket/#moyucalendar) 在本机生成日期、下班、发薪日、周末和节日倒计时。支持农历的浏览器会加上春节、端午和中秋。按双休和节日日期计算，不含调休。
@@ -123,13 +124,24 @@ npm run preview
 
 | 构建产物 | 使用方式 |
 | --- | --- |
-| `dist/web/` | 默认 37 项，连接素材后共 43 项。GitHub Pages 从 main 的 Actions 工作流发布。 |
-| `dist/bilibili.zip` | 22 款。包根有 index.html，在 [Bilibili Toy](https://www.bilibili.com/toy/publish) 预览并按账号权限提交。 |
-| `dist/douyin/` 与 `dist/douyin.zip` | 22 款。通用竖屏 H5 输入产物，使用[抖音小站官方工具](https://creator.douyin.com/doubridge/sdk?tab=cli)继续转换及预览。 |
+| `dist/web/` | 38 项，连接 zbpdata 素材后共 44 项。Pages 自动启用在线原图，所有玩法保留在同一个网站。 |
+| `dist/releases/bilibili/` | 每个 ZIP 独立运行。将单个文件交给 [Bilibili Toy](https://www.bilibili.com/toy/publish) 预览。 |
+| `dist/releases/douyin-canvas/` | 单画布工程，需用[抖音小站官方工具](https://creator.douyin.com/doubridge/sdk?tab=cli)注入 SDK 并转换。 |
+| `dist/releases/douyin/` | 授权并成功执行 pack-douyin.ps1 后生成，含 game.js。 |
 
-在手机短窗口（宽度不超过 760px 且高度不超过 580px）中，首页自动压缩横幅并切换到三列卡片。玩法页固定顶部返回栏，长内容上下滚动。半屏与全屏切换会保留当前操作。构建后可用 `npx playwright test tests/half.spec.ts` 模拟视频页内嵌窗口并检查全部 Toy 玩法。
+移动渠道各有七个包。main 是 21 款轻量合集。wife 为完整画面抽取，guess 为 516 张 Wife 和 48 张原包角色的像素猜题，最高 24×24。pig、today、tarot、genshin 分别为猪猪表情、每日一签、灵感牌阵和原神抽卡。每包小于 50,000,000 字节。移动版图片离线，动图使用最多 16 帧的图集。抖音版采用点按操作和平台存档，部分玩法简化，保留音效、暂停与安全区适配。网页版自由输入和图片导入功能不在移动包内。
 
-渠道版共用一个首页，默认移除搜索框、自由文字输入、图片上传，以及部分题材和抽签功能。构建时排除原包加载器、SQLite 和仅网页使用的组件。自定义转盘改用预设候选项，猜词只提供点选。两个平台包都不接入账号、排行榜、云存档或站外跳转。平台审核、转换结果、包体上限、声音和存储能力须以对应平台的真机预览为准。CI 只向 GitHub Pages 部署，另外两个 H5 包作为工作流附件提供。
+准备 Node.js 22.16+、ffmpeg 和两个原始 ZIP。默认从用户 Downloads 目录读取，可用 ZBPDATA_ZIP、ZBPWIFE_ZIP 指定绝对路径。运行以下命令。
+
+```powershell
+npm ci
+npm run mobile
+npm run test:mobile
+pwsh -File dist/releases/pack-douyin.ps1 -VerifyOnly
+pwsh -File dist/releases/pack-douyin.ps1 -Login
+```
+
+最后一步需要官方账号授权及 Edge，其他浏览器可传 -Browser 路径。脚本验证清单、调用官方模板、检查和打包，再分别验证 Feed 与详情场景，不执行上传。test:mobile 通过浏览器模拟 SDK 及半屏尺寸，发布前仍应在平台预览。dist 根的旧 H5 文件仅用于回归测试，发布以 releases 下的分包为准。CI 只部署网页。移动素材来自本机 ZIP，分发前请核实图片授权。
 
 ## 许可
 

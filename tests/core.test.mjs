@@ -9,7 +9,7 @@ import {
 } from "../src/core.ts";
 import { encode, decode } from "../src/codec.ts";
 test("registry, overrides and malformed configs", () => {
-  assert.equal(new Set(catalog.map((x) => x.id)).size, 52);
+  assert.equal(new Set(catalog.map((x) => x.id)).size, 53);
   assert.deepEqual(
     resolveItems({ enabled: ["story", "cpstory"] }).map((x) => x.id),
     ["cpstory"],

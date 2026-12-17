@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watch, ref } from "vue";
-import { library, readImage, online } from "./material";
+import { library, readImage, online, offlineImages } from "./material";
 const props = defineProps<{ path: string; alt: string; variation?: number }>();
 const url = ref(""),
   error = ref(false);
@@ -15,6 +15,10 @@ watch(
       active = false;
       if (resource) URL.revokeObjectURL(resource);
     });
+    if (offlineImages[path]) {
+      url.value = offlineImages[path];
+      return;
+    }
     if (!path || (!map.size && !online.value)) return;
     try {
       const blob = await readImage(path, map, props.variation);
