@@ -1,0 +1,74 @@
+.gamebar,
+.game {
+  max-width: 780px;
+  margin: 18px auto;
+}
+.game {
+  text-align: center;
+  background: linear-gradient(var(--tint), white 220px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 30px;
+  min-height: 440px;
+  overflow: hidden;
+}
+.game h1 {
+  font-size: 29px;
+  margin: 0 0 14px;
+}
+.game p {
+  font-size: 15px;
+  margin: 10px auto;
+  color: #405456;
+}
+.game h3 {
+  font-size: 22px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.game .row {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px auto;
+}
+.game button:not(.btn):not(.tile),
+.game input,
+.game textarea,
+.game select {
+  background: white;
+  border-radius: 12px;
+  padding: 11px 16px;
+  border: 1px solid #bccdc6;
+  max-width: 100%;
+}
+.game button:not(.btn):not(.tile):hover,
+.game button.on:not(.tile) {
+  background: #ffdf78;
+}
+.game textarea {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+}
+.panel {
+  background: #ffffffdb;
+  border-radius: 18px;
+  padding: 20px;
+  margin: 15px auto;
+  box-shadow: 0 3px 12px #102d2810;
+  overflow-wrap: anywhere;
+}
+.large {
+  font-size: clamp(32px, 6vw, 58px);
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+.game canvas {
+  max-width: 100%;
+  border-radius: 12px;
+}
+.game .hint {
+  font-size: 13px;
+  color: #586a66;
+}

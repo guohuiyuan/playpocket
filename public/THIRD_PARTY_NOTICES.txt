@@ -1,3 +1,10 @@
+=== Astro Koharu ===
+Copyright cosZone/astro-koharu contributors. GNU AGPL version 3.
+Source https://github.com/cosZone/astro-koharu/tree/e91d3859f72d18a47a149507f00b77b4c2b7ad72
+Ported to Vue for PlayPocket on 2026-12-17. See src/koharu/README.md for the
+upstream styles, SVG and header assets. License included in LICENSE.txt.
+Source of this build: https://github.com/guohuiyuan/playpocket
+
 === vue ===
 The MIT License (MIT)
 

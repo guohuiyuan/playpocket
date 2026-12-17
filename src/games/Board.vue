@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onUnmounted, shallowRef } from "vue";
+import { computed, ref, shallowRef } from "vue";
 import { Chess } from "chess.js";
 import { shuffle } from "../core";
 defineProps<{ id: string }>();
@@ -13,39 +13,6 @@ const deck = () =>
   );
 const cards = ref(deck()),
   history = ref<string[]>([]);
-const pairs = () =>
-  shuffle(
-    ["🍇", "🥝", "🍒", "🍊", "🍓", "🍋", "🥥", "🍍"].flatMap((x) => [x, x]),
-  );
-const tiles = ref(pairs()),
-  opened = ref<number[]>([]),
-  found = ref<number[]>([]),
-  moves = ref(0);
-let timer: number;
-function flip(i: number) {
-  if (
-    opened.value.length >= 2 ||
-    opened.value.includes(i) ||
-    found.value.includes(i)
-  )
-    return;
-  opened.value.push(i);
-  if (opened.value.length === 2) {
-    moves.value++;
-    if (tiles.value[i] === tiles.value[opened.value[0]]) {
-      found.value.push(...opened.value);
-      opened.value = [];
-    } else timer = window.setTimeout(() => (opened.value = []), 750);
-  }
-}
-function restart() {
-  clearTimeout(timer);
-  tiles.value = pairs();
-  opened.value = [];
-  found.value = [];
-  moves.value = 0;
-}
-onUnmounted(() => clearTimeout(timer));
 const chess = new Chess(),
   board = shallowRef(chess.board().flat()),
   selected = ref(""),
@@ -120,24 +87,6 @@ const spots = computed(() =>
       </button>
     </div>
     <p>已抽出 {{ history.join(" ") }}</p></template
-  >
-  <template v-else-if="id === 'memory'"
-    ><p>
-      {{ found.length === 16 ? "全部配对成功！" : "找出 8 对水果" }} ·
-      {{ moves }} 步
-    </p>
-    <div class="board mem">
-      <button
-        v-for="(x, i) in tiles"
-        class="tile"
-        :class="{ matched: found.includes(i) }"
-        :aria-label="'第' + (i + 1) + '张牌'"
-        @click="flip(i)"
-      >
-        {{ opened.includes(i) || found.includes(i) ? x : "?" }}
-      </button>
-    </div>
-    <button class="btn" @click="restart">重新开始</button></template
   >
   <template v-else
     ><p>{{ notice }} · 点击棋子，再选择落点</p>
@@ -226,19 +175,5 @@ const spots = computed(() =>
 }
 .marked {
   background: #ecd344;
-}
-.mem {
-  grid-template-columns: repeat(4, 1fr);
-  gap: 7px;
-  border: none;
-  max-width: 355px;
-}
-.mem button {
-  border-radius: 12px;
-  background: #7662aa;
-  color: white;
-}
-.mem .matched {
-  background: #c6efd5;
 }
 </style>

@@ -15,28 +15,31 @@ import {
   Gamepad2,
   Dices,
   ArrowLeft,
-  ArrowRight,
   X,
-  LayoutGrid,
-  BookOpen,
-  Sparkles,
-  Coffee,
-  Palette,
   Star,
   Play,
   Check,
+  Sun,
+  Moon,
+  House,
+  History,
+  Flower2,
+  ChevronRight,
+  Sparkles,
 } from "lucide-vue-next";
 import {
   groups,
   resolveItems,
   load,
   save,
-  shuffle,
+  pick,
   type Config,
   type Item,
 } from "./core";
 import Art from "./Art.vue";
-const channels = import.meta.env.MODE;
+import Wave from "./koharu/Wave.vue";
+const restricted =
+  import.meta.env.MODE === "bilibili" || import.meta.env.MODE === "douyin";
 const modules =
   import.meta.env.MODE === "bilibili" || import.meta.env.MODE === "douyin"
     ? import.meta.glob(["./games/*.vue", "!./games/Tools.vue"])
@@ -51,11 +54,11 @@ const config = ref<Config>({}),
   ready = ref(false),
   error = ref(""),
   query = ref(""),
-  filter = ref(0),
-  settings = ref<HTMLDialogElement>(),
-  route = ref(location.hash.slice(1)),
+  settings = ref<HTMLDialogElement>();
+const route = ref(location.hash.slice(1)),
   fav = ref(load<string[]>("fav", [])),
-  hidden = ref(load<string[]>("hidden", []));
+  hidden = ref(load<string[]>("hidden", [])),
+  recent = ref(load<string[]>("recent", []));
 const all = computed(() => resolveItems(config.value)),
   visible = computed(() => resolveItems(config.value, hidden.value));
 const current = computed(() => visible.value.find((x) => x.id === route.value));
@@ -64,52 +67,125 @@ const feature = computed(
     visible.value.find((x) => x.id === config.value.featured) ??
     visible.value[0],
 );
-const filtered = computed(() =>
-  visible.value.filter(
-    (x) =>
-      (filter.value === 0 ||
-        (filter.value === -1
-          ? fav.value.includes(x.id)
-          : filter.value === x.group)) &&
+function ordered(ids: string[]) {
+  return [...new Set(ids)].flatMap((id) =>
+    visible.value.filter((x) => x.id === id),
+  );
+}
+const picks = computed(() => ordered(config.value.picks ?? []));
+const historyItems = computed(() => ordered(recent.value).slice(0, 4));
+const filter = ref(-2),
+  homeTab = computed(() => (picks.value.length ? -2 : 0));
+const isHome = computed(
+  () => filter.value === -2 && !query.value && picks.value.length > 0,
+);
+const filtered = computed(() => {
+  if (query.value)
+    return visible.value.filter((x) =>
       [x.name, x.desc, x.id]
-        .join("")
+        .join(" ")
         .toLowerCase()
         .includes(query.value.trim().toLowerCase()),
-  ),
+    );
+  if (isHome.value) return picks.value;
+  if (filter.value === -3) return historyItems.value;
+  if (filter.value === -1) return ordered(fav.value);
+  return visible.value.filter(
+    (x) => filter.value <= 0 || x.group === filter.value,
+  );
+});
+const tabs = computed(() => [
+  ...(picks.value.length ? [{ n: -2, name: "精选" }] : []),
+  ...(historyItems.value.length ? [{ n: -3, name: "最近玩过" }] : []),
+  ...groups
+    .map((name, n) => ({ name, n }))
+    .filter((t) => !t.n || visible.value.some((x) => x.group === t.n)),
+]);
+const dark = ref(load("dark", false)),
+  motion = ref(load("motion", true));
+const root = document.documentElement;
+watch(dark, (d) => root.classList.toggle("dark", d), { immediate: true });
+watch(
+  motion,
+  (v) => {
+    root.classList.toggle("motion-off", !v);
+    save("motion", v);
+  },
+  { immediate: true },
 );
-const icons = [LayoutGrid, Gamepad2, BookOpen, Sparkles, Coffee, Palette];
+function toggleTheme(event: MouseEvent) {
+  const apply = async () => {
+    dark.value = !dark.value;
+    save("dark", dark.value);
+    await nextTick();
+  };
+  if (
+    !document.startViewTransition ||
+    !motion.value ||
+    matchMedia("(prefers-reduced-motion:reduce)").matches
+  )
+    return apply();
+  root.style.setProperty("--theme-x", event.clientX + "px");
+  root.style.setProperty("--theme-y", event.clientY + "px");
+  root.classList.add("theme-transition");
+  document
+    .startViewTransition(apply)
+    .finished.finally(() => root.classList.remove("theme-transition"));
+}
 const change = () => {
   route.value = location.hash.slice(1);
 };
-const go = (id = "") => {
-  if (!id) {
+function go(id = "") {
+  if (id) location.hash = id;
+  else {
     history.replaceState(null, "", location.pathname + location.search);
     change();
-  } else location.hash = id;
-};
+  }
+}
+function tab(n: number) {
+  query.value = "";
+  filter.value = n;
+}
+async function home(n: number) {
+  go();
+  tab(n);
+  await nextTick();
+  window.scrollTo(0, 0);
+}
 let lastY = 0;
 watch(current, async (item, old) => {
   if (!old && item) lastY = scrollY;
+  if (item) {
+    recent.value = [
+      item.id,
+      ...recent.value.filter((x) => x !== item.id),
+    ].slice(0, 8);
+    save("recent", recent.value);
+  }
   document.title = (item ? item.name + " · " : "") + "玩点啥 · PlayPocket";
   await nextTick();
-  scrollTo(0, item ? 0 : lastY);
+  window.scrollTo(0, item ? 0 : lastY);
 });
 function toggle(list: "fav" | "hidden", id: string) {
   const target = list === "fav" ? fav : hidden;
   target.value = target.value.includes(id)
     ? target.value.filter((x) => x !== id)
-    : [...target.value, id];
+    : [id, ...target.value];
   if (!save(list, target.value)) error.value = "当前环境仅在本次页面中保存偏好";
+  if (filter.value > 0 && !tabs.value.some((t) => t.n === filter.value))
+    tab(homeTab.value);
+}
+function random() {
+  const pool =
+    isHome.value && feature.value
+      ? [...new Set([feature.value, ...picks.value])]
+      : filtered.value;
+  if (pool.length) go(pick(pool).id);
 }
 function reset() {
   hidden.value = [];
   save("hidden", []);
-  filter.value = 0;
-  query.value = "";
-}
-function random() {
-  const a = shuffle(filtered.value);
-  if (a.length) go(a[0].id);
+  tab(0);
 }
 const isFav = (item: Item) => fav.value.includes(item.id);
 onMounted(async () => {
@@ -120,6 +196,7 @@ onMounted(async () => {
     const data = await r.json();
     resolveItems(data);
     config.value = data;
+    filter.value = homeTab.value;
   } catch {
     error.value = "插件配置读取失败，请刷新页面";
     config.value = { enabled: [] };
@@ -129,51 +206,74 @@ onMounted(async () => {
 onUnmounted(() => window.removeEventListener("hashchange", change));
 </script>
 <template>
-  <header>
-    <div class="wrap bar">
-      <button
-        class="brand"
-        @click="
-          go();
-          filter = 0;
-          query = '';
-        "
-      >
-        <img src="/icon.svg" width="43" alt="" />玩点啥<span>PlayPocket</span>
+  <header id="site-header" :class="{ compact: current }">
+    <div class="bar wrap">
+      <button class="brand" aria-label="PlayPocket 首页" @click="home(homeTab)">
+        <Gamepad2 :size="31" />PlayPocket
       </button>
       <div class="right">
-        <button
-          class="plain fav"
-          :class="{ active: filter === -1 }"
-          @click="
-            go();
-            filter = filter === -1 ? 0 : -1;
-            query = '';
-          "
-        >
-          <Heart
-            :size="19"
-            :fill="filter === -1 ? '#fc816a' : 'none'"
-          />我的收藏
+        <button class="home" @click="home(homeTab)">
+          <House :size="18" />首页
         </button>
         <button
-          class="round"
-          aria-label="插件管理"
-          @click="settings?.showModal()"
+          aria-label="我的收藏"
+          :class="{ active: filter === -1 && !current }"
+          @click="home(filter === -1 && !current ? homeTab : -1)"
         >
-          <Settings2 :size="20" />
+          <Heart :size="19" :fill="filter === -1 ? '#ff9ebd' : 'none'" /><span
+            >我的收藏</span
+          >
+        </button>
+        <i></i>
+        <button
+          :aria-label="dark ? '切换浅色' : '切换深色'"
+          @click="toggleTheme"
+        >
+          <Sun v-if="dark" :size="21" /><Moon v-else :size="20" />
+        </button>
+        <button aria-label="插件管理" @click="settings?.showModal()">
+          <Settings2 :size="21" />
         </button>
       </div>
     </div>
   </header>
+  <template v-if="!current">
+    <div class="banner">
+      <picture
+        ><source media="(max-width:650px)" srcset="/spring-mobile.webp" />
+        <img fetchpriority="high" src="/spring.webp" alt="樱花树下的春日"
+      /></picture>
+      <div class="cover-scrim"></div>
+      <div aria-hidden="true" class="petals" v-if="motion">
+        <i
+          v-for="n in 16"
+          :style="{
+            '--x': ((n * 37) % 100) + '%',
+            animationDelay: -(n * 2.4) + 's',
+            animationDuration: 7 + (n % 7) + 's',
+          }"
+        ></i>
+      </div>
+      <div class="cover-copy">
+        <h1>{{ filter === -1 && !query ? "我的收藏" : "玩点啥" }}</h1>
+        <button
+          v-if="ready"
+          class="random"
+          @click="random"
+          :disabled="!filtered.length"
+        >
+          <Dices :size="19" /> 随机玩一局
+        </button>
+      </div>
+      <Wave /></div
+  ></template>
   <main class="wrap" v-if="ready">
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="current">
       <div class="gamebar">
-        <button class="plain" @click="go()">
-          <ArrowLeft :size="18" />返回首页</button
-        ><button class="plain" @click="toggle('fav', current.id)">
-          <Heart :size="18" :fill="isFav(current) ? '#ff826d' : 'none'" />{{
+        <button @click="go()"><ArrowLeft :size="18" />返回首页</button
+        ><button @click="toggle('fav', current.id)">
+          <Heart :size="18" :fill="isFav(current) ? '#ff82a1' : 'none'" />{{
             isFav(current) ? "已收藏" : "收藏"
           }}
         </button>
@@ -184,126 +284,148 @@ onUnmounted(() => window.removeEventListener("hashchange", change));
           :is="pages[current.component]"
           :key="current.id"
           :id="current.id"
-          :restricted="channels === 'bilibili' || channels === 'douyin'"
+          :restricted="restricted"
         />
       </section>
     </template>
-    <template v-else>
-      <section
-        class="hero"
-        v-if="feature && filter === 0 && !query"
-        :style="feature.id === 'fishing' ? {} : { background: feature.bg }"
-      >
-        <img
-          v-if="feature.id === 'fishing'"
-          class="lake"
-          src="/lake.svg"
-          alt="戴绿帽的橘猫坐在湖边钓鱼"
-        /><Art v-else :id="feature.id" class="featureArt" />
-        <div class="caption">
-          <div class="pick"><Star :size="15" fill="#ffcd47" />精选推荐</div>
-          <h1>{{ feature.name }}</h1>
-          <p>
-            {{
-              feature.id === "fishing"
-                ? "抛下鱼钩，看看今天能钓到什么？"
-                : feature.desc
-            }}
-          </p>
-          <button class="primary" @click="go(feature.id)">
-            开始玩 <ArrowRight :size="18" />
+    <div class="shelf" v-else>
+      <aside>
+        <section class="hero box" v-if="feature && filter !== -1 && !query">
+          <div class="scene" :style="{ background: feature.bg }">
+            <img
+              v-if="feature.id === 'fishing'"
+              class="lake"
+              src="/lake.svg"
+              alt="小猫钓鱼"
+            /><Art v-else :id="feature.id" />
+            <span class="ribbon"
+              ><Star :size="14" fill="currentColor" />站长推荐</span
+            >
+          </div>
+          <div class="caption">
+            <div class="row">
+              <h1>{{ feature.name }}</h1>
+              <button
+                class="heart"
+                :aria-label="isFav(feature) ? '移除推荐收藏' : '收藏推荐玩法'"
+                @click="toggle('fav', feature.id)"
+              >
+                <Heart :size="19" :fill="isFav(feature) ? '#f789ac' : 'none'" />
+              </button>
+            </div>
+            <p>{{ feature.desc }}</p>
+            <button class="btn" @click="go(feature.id)">
+              <Play :size="16" fill="currentColor" />开始玩
+            </button>
+          </div>
+        </section>
+        <section v-if="historyItems.length" class="history box">
+          <h2><History :size="18" />最近玩过</h2>
+          <button
+            v-for="x of historyItems"
+            :aria-label="'再玩' + x.name"
+            @click="go(x.id)"
+          >
+            <div :style="{ background: x.bg }"><Art :id="x.id" /></div>
+            {{ x.name }}<ChevronRight :size="15" />
           </button>
-        </div>
-      </section>
-      <div class="headline">
-        <h2>
-          {{ filter === -1 ? "我的收藏" : "探索玩法" }}
-          <small>{{ filtered.length }}</small>
-        </h2>
-        <div class="actions">
-          <label v-if="channels !== 'douyin' && channels !== 'bilibili'"
-            ><Search :size="17" /><input
+        </section>
+      </aside>
+      <section class="library">
+        <div class="toolbar">
+          <nav aria-label="分类">
+            <button
+              v-for="t of tabs"
+              :key="t.n"
+              :aria-pressed="
+                !query &&
+                (filter === t.n || (filter === -2 && !picks.length && !t.n))
+              "
+              @click="tab(t.n)"
+            >
+              <Sparkles v-if="t.n === -2" :size="16" />{{ t.name }}
+            </button>
+          </nav>
+          <label v-if="!restricted"
+            ><Search :size="16" /><input
               type="search"
               v-model="query"
-              placeholder="搜索玩法"
               aria-label="搜索玩法"
-              maxlength="40" /></label
-          ><button class="plain" @click="random" :disabled="!filtered.length">
-            <Dices :size="19" />随机玩
+              placeholder="搜索玩法"
+              maxlength="40"
+          /></label>
+        </div>
+        <div class="grid">
+          <article v-for="item of filtered" :key="item.id" class="box">
+            <button class="open" @click="go(item.id)" :aria-label="item.name">
+              <div class="cover" :style="{ '--bg': item.bg }">
+                <Art :id="item.id" />
+              </div>
+              <div class="info">
+                <b>{{ item.name }}</b
+                ><span>{{ item.desc }}</span>
+              </div>
+            </button>
+            <button
+              class="heart"
+              :aria-label="(isFav(item) ? '取消收藏' : '收藏') + item.name"
+              :aria-pressed="isFav(item)"
+              @click="toggle('fav', item.id)"
+            >
+              <Heart :size="18" :fill="isFav(item) ? '#ff83a8' : 'none'" />
+            </button>
+          </article>
+        </div>
+        <div v-if="!filtered.length" class="empty">
+          {{
+            filter === -1 && !query
+              ? "点击卡片上的爱心，收藏你喜欢的玩法"
+              : "这里还没有匹配的玩法"
+          }}<button
+            class="btn"
+            @click="
+              if (!visible.length) reset();
+              else tab(0);
+            "
+          >
+            查看全部
           </button>
         </div>
-      </div>
-      <nav aria-label="分类">
-        <button
-          v-for="(g, i) in groups"
-          :key="i"
-          :class="{ selected: filter === i }"
-          @click="filter = i"
-        >
-          <component :is="icons[i]" :size="16" />{{ g }}
+        <button v-if="isHome" class="all" @click="tab(0)">
+          查看全部 {{ visible.length }} 个玩法 <ChevronRight :size="16" />
         </button>
-      </nav>
-      <div class="grid">
-        <article v-for="item of filtered" :key="item.id">
-          <button class="open" @click="go(item.id)" :aria-label="item.name">
-            <div class="cover" :style="{ background: item.bg }">
-              <Art :id="item.id" />
-            </div>
-            <div class="info">
-              <b>{{ item.name }}</b
-              ><span>{{ item.desc }}</span
-              ><Play :size="16" fill="currentColor" />
-            </div>
-          </button>
-          <button
-            class="heart"
-            :aria-label="(isFav(item) ? '取消收藏' : '收藏') + item.name"
-            :aria-pressed="isFav(item)"
-            @click="toggle('fav', item.id)"
-          >
-            <Heart :size="17" :fill="isFav(item) ? '#ff7e68' : 'none'" />
-          </button>
-        </article>
-      </div>
-      <div v-if="!filtered.length" class="empty">
-        {{
-          filter === -1 && !query
-            ? "点击卡片上的爱心，收藏你喜欢的玩法"
-            : "这里还没有匹配的玩法"
-        }}<button
-          class="btn"
-          @click="
-            query = '';
-            filter = 0;
-            if (!visible.length) reset();
-          "
-        >
-          查看全部
-        </button>
-      </div>
-    </template>
+      </section>
+    </div>
     <footer>
-      玩点啥 · PlayPocket
-      <span v-if="channels === 'web' || channels === 'development'">
-        /
-        <a
+      <Flower2 :size="15" /> PlayPocket ·
+      <template v-if="!restricted"
+        ><a
           href="https://github.com/guohuiyuan/playpocket"
           target="_blank"
           rel="noopener"
-          >GitHub</a
+          >源码</a
         >
-        · AGPL v3</span
-      >
+        ·
+        <a
+          href="https://github.com/cosZone/astro-koharu"
+          target="_blank"
+          rel="noopener"
+          >Astro Koharu</a
+        ></template
+      ><template v-else>Astro Koharu</template> · AGPL v3
     </footer>
   </main>
   <dialog ref="settings">
     <div class="row">
       <h2>插件管理</h2>
-      <button class="round" aria-label="关闭" @click="settings?.close()">
-        <X :size="18" />
+      <button aria-label="关闭" @click="settings?.close()">
+        <X :size="20" />
       </button>
     </div>
-    <p>选择在本机首页显示的玩法</p>
+    <label class="motion"
+      ><input type="checkbox" v-model="motion" /> 波浪、樱花与主题动效</label
+    >
+    <p>选择在本机显示的玩法</p>
     <div class="options">
       <button
         v-for="a of all"
@@ -317,7 +439,7 @@ onUnmounted(() => window.removeEventListener("hashchange", change));
       </button>
     </div>
     <div class="row end">
-      <button class="plain" @click="reset">全部显示</button
+      <button @click="reset">全部显示</button
       ><button class="btn" @click="settings?.close()">完成</button>
     </div>
   </dialog>

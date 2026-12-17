@@ -2,12 +2,26 @@
 import { computed, ref, onUnmounted } from "vue";
 import { pick, shuffle, grade } from "../core";
 import { english, jp, idioms } from "../data";
+import { puzzleIndex } from "../play";
+import { dateKey, load, save } from "../core";
 import { tone } from "../audio";
 const { id, restricted } = defineProps<{ id: string; restricted: boolean }>();
 const length = ref(5),
   word = id === "word",
   idiom = id === "idiom",
   guess = word || idiom;
+const pitchMode = ref(0);
+const notes = ["C", "D", "E", "F", "G", "A", "B"];
+const rounds = ref<string[]>([]);
+const daily = ref(guess),
+  today = ref(dateKey());
+const dailyKey = computed(
+  () => "puzzle-v1-" + id + "-" + (word ? length.value : 4),
+);
+function storePuzzle() {
+  if (daily.value)
+    save(dailyKey.value, { date: today.value, rows: rows.value });
+}
 const index = ref(0),
   score = ref(0),
   choice = ref(""),
@@ -43,7 +57,10 @@ onUnmounted(stop);
 function play() {
   stop();
   try {
-    sounds = [tone(base), tone(next, 0.52, 0.72)];
+    sounds =
+      pitchMode.value === 2
+        ? [tone(base, 0.8)]
+        : [tone(base), tone(next, 0.52, 0.72)];
     played.value = true;
   } catch {
     msg.value = "浏览器暂时无法播放音频，请检查声音权限";
@@ -54,8 +71,19 @@ function question() {
   played.value = false;
   msg.value = "";
   if (id === "pitch") {
+    if (pitchMode.value === 2) {
+      const n = pick([0, 1, 2, 3, 4, 5, 6]);
+      base = 60 + [0, 2, 4, 5, 7, 9, 11][n];
+      answer.value = notes[n];
+      options.value = notes;
+      return;
+    }
     base = pick([53, 55, 60, 62, 65, 67]);
-    next = base + pick([-7, -5, -4, -2, 2, 4, 5, 7]);
+    next =
+      base +
+      pick(
+        pitchMode.value === 1 ? [-2, -1, 1, 2] : [-7, -5, -4, -2, 2, 4, 5, 7],
+      );
     answer.value = next > base ? "更高" : "更低";
     options.value = ["更高", "更低"];
     return;
@@ -63,20 +91,43 @@ function question() {
   const list = pool.value
     .map((x) => x[0])
     .filter((x) => !used.value.includes(x));
-  answer.value = pick(list);
+  answer.value = daily.value
+    ? list[puzzleIndex(today.value, list.length)]
+    : pick(list);
   used.value.push(answer.value);
+  if (daily.value) {
+    // Reloading a daily board preserves its distractors and their order.
+    let seed = Number(today.value.replaceAll("-", "")) + list.length;
+    const ranked = list.map((x) => ({
+      x,
+      key: (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0),
+    }));
+    ranked.sort((a, b) => a.key - b.key);
+    const subset = ranked.slice(0, 9).map((v) => v.x);
+    if (!subset.includes(answer.value))
+      subset[seed % subset.length] = answer.value;
+    options.value = subset;
+    return;
+  }
   options.value = shuffle([
     answer.value,
     ...shuffle(list.filter((x) => x !== answer.value)).slice(0, guess ? 8 : 3),
   ]);
 }
 function start() {
+  stop();
+  rounds.value = [];
   rows.value = [];
   score.value = 0;
   index.value = 0;
   entry.value = "";
   used.value = [];
+  today.value = dateKey();
   question();
+  if (daily.value) {
+    const state = load(dailyKey.value, { date: "", rows: [] as string[] });
+    if (state.date === today.value) rows.value = state.rows;
+  }
 }
 function submit(s: string) {
   const w = s.trim().toLowerCase();
@@ -97,12 +148,26 @@ function submit(s: string) {
     entry.value = "";
     msg.value = "";
     rows.value.push(w);
+    storePuzzle();
   } else if (!choice.value) {
     choice.value = w;
+    if (id === "pitch")
+      rounds.value.push(
+        (w === answer.value ? "✓ " : "✕ ") +
+          (pitchMode.value === 2
+            ? "音名 " + answer.value + "4"
+            : "第二音" +
+              answer.value +
+              " " +
+              Math.abs(next - base) +
+              " 个半音") +
+          (w === answer.value ? "" : "，你选了" + w),
+      );
     if (w === answer.value) score.value++;
   }
 }
 function advance() {
+  stop();
   index.value++;
   if (index.value < 5) question();
 }
@@ -110,6 +175,25 @@ start();
 </script>
 <template>
   <template v-if="guess">
+    <div class="row">
+      <button
+        :class="{ on: daily }"
+        @click="
+          daily = true;
+          start();
+        "
+      >
+        每日一题</button
+      ><button
+        :class="{ on: !daily }"
+        @click="
+          daily = false;
+          start();
+        "
+      >
+        自由练习
+      </button>
+    </div>
     <div class="row" v-if="word">
       <button
         v-for="n of [5, 6, 7]"
@@ -163,16 +247,52 @@ start();
         {{ rows.includes(answer) ? "猜对了！" : "答案揭晓" }} {{ answer }}
       </h3>
       <p>{{ item[1] }}</p>
-      <button class="btn" @click="start">再来一局</button></template
+      <p v-if="daily">今日挑战已结束，明天再来！</p>
+      <button
+        class="btn"
+        @click="
+          daily = false;
+          start();
+        "
+      >
+        {{ daily ? "继续练习" : "再来一局" }}
+      </button></template
     >
   </template>
   <template v-else-if="!done">
+    <div class="row" v-if="id === 'pitch'">
+      <button
+        v-for="(label, i) in ['音高对比', '半音挑战', '听音辨名']"
+        :class="{ on: i === pitchMode }"
+        @click="
+          if (i !== pitchMode) {
+            pitchMode = i;
+            start();
+          }
+        "
+      >
+        {{ label }}
+      </button>
+    </div>
     <p>第 {{ index + 1 }} / 5 题　·　已答对 {{ score }} 题</p>
     <div class="panel">
       <template v-if="id === 'pitch'"
-        ><h3>第二个音比第一个音？</h3>
+        ><h3>
+          {{ pitchMode === 2 ? "这是哪个音？" : "第二个音比第一个音？" }}
+        </h3>
+        <p class="hint">
+          {{
+            [
+              "比较两个音的高低",
+              "两个音只相差一至两个半音",
+              "从 C4 到 B4 的七个自然音中选一个",
+            ][pitchMode]
+          }}
+        </p>
         <button class="btn" @click="play">
-          {{ played ? "重新播放" : "播放两个音" }}
+          {{
+            played ? "重新播放" : pitchMode === 2 ? "播放单音" : "播放两个音"
+          }}
         </button></template
       >
       <h3 v-else-if="id === 'emoji'" style="font-size: clamp(34px, 6vw, 52px)">
@@ -204,6 +324,7 @@ start();
   <div class="panel" v-else>
     <p>本轮成绩</p>
     <div class="large">{{ score }} / 5</div>
+    <p v-for="(r, i) in rounds">{{ i + 1 }} · {{ r }}</p>
     <button class="btn" @click="start">再来一局</button>
   </div>
   <p role="status">{{ msg }}</p>

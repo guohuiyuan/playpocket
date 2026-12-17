@@ -40,3 +40,32 @@ test("custom byte mappings round trip", () => {
       assert.equal(decode(encode(s, start, bits), start, bits), s);
   assert.throws(() => decode("invalid", 0x4dc0, 6));
 });
+import {
+  catchTier,
+  reelPosition,
+  memoryStars,
+  puzzleIndex,
+} from "../src/play.ts";
+test("timing window and catch bonuses", () => {
+  assert.deepEqual(
+    [0, 500, 1000, 1500, 2000].map(reelPosition),
+    [0, 50, 100, 50, 0],
+  );
+  assert.equal(catchTier(0.7, 1, false, 0), 0);
+  assert.equal(catchTier(0.7, 1, true, 0), 1);
+  assert.equal(catchTier(0.95, 1, false, 4), 2);
+  assert.equal(catchTier(0.76, 2, false, 0), 1);
+});
+test("daily rotation crosses month boundaries", () => {
+  const a = puzzleIndex("2026-12-31", 24);
+  assert.equal(puzzleIndex("2027-1-1", 24), (a + 1) % 24);
+  assert.equal(puzzleIndex("2026-12-31", 24), a);
+  assert.throws(() => resolveItems({ picks: 123 }));
+});
+test("memory star ratings scale by board size", () => {
+  for (const n of [4, 8, 12])
+    assert.deepEqual(
+      [n, n * 2, n * 3].map((m) => memoryStars(m, n)),
+      [3, 2, 1],
+    );
+});

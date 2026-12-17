@@ -1,1 +1,5 @@
-{"featured":"fishing","disabled":[]}
+{
+  "featured": "fishing",
+  "picks": ["idiom", "memory", "pitch", "life", "emoji", "wheel", "chess", "word", "music"],
+  "disabled": []
+}

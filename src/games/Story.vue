@@ -8,33 +8,58 @@ const a = ref("橘猫"),
   text = ref(""),
   stage = ref(0),
   route = ref(0);
+const endings = [
+  ["逆行旅人", "你读了自己的未来，决定从最后一页开始冒险。"],
+  ["记忆收藏家", "你写下今天的故事，书架变成了通向家的阶梯。"],
+  ["天气园丁", "你种下一颗云种子，从此岛上每周五都下柠檬雨。"],
+  ["时间邮差", "你坐船飞过晚霞，把一封信送给昨天的自己。"],
+  ["月光修补师", "你救下一枚迷路的月亮，从此每逢月缺就去天上补一针。"],
+  ["回声船长", "你把海螺放到耳边，循着鲸歌找到了失落的港口。"],
+  ["星图画家", "你在夜空连起星星，画出一条小动物回家的路。"],
+  ["萤火灯塔", "你的灯照亮了整片森林，每天都有陌生旅人来讲睡前故事。"],
+];
+const choices = [
+  ["拆开信", "寄回去"],
+  ["翻开未来", "写一本书"],
+  ["种一朵云", "乘船远行"],
+  ["前往海边", "走进森林"],
+  ["捞起月亮", "拾起海螺"],
+  ["仰望星空", "点亮提灯"],
+];
+const mode = ref(0),
+  unlocked = ref(load<number[]>("life-endings", [])),
+  ending = ref(-1);
 function life() {
+  ending.value = -1;
   text.value =
     "你是" +
     pick(["云朵港", "风车镇", "蓝莓岛", "月亮谷"]) +
     "的" +
     pick(["邮差", "修钟师", "小厨师", "画家"]) +
     pick(roles) +
-    "。今早，一封来自明天的信飘进了你的窗户。";
+    "。" +
+    (mode.value
+      ? "一颗流星划过夜空，留下两行发光的脚印。"
+      : "今早，一封来自明天的信飘进了你的窗户。");
   stage.value = 1;
 }
 function act(side: number) {
   if (stage.value === 1) {
     route.value = side;
-    text.value += side
-      ? "你把信投回邮筒，邮筒却长出翅膀，带你飞到一座浮岛。"
-      : "你拆开信，里面是一张会发光的地图。顺着它，你找到一座水下图书馆。";
-  } else
     text.value += [
-      [
-        "你读了自己的未来，决定从最后一页开始冒险。结局 · 逆行旅人",
-        "你写下今天的故事，书架变成了通向家的阶梯。结局 · 记忆收藏家",
-      ],
-      [
-        "你种下一颗云种子，从此岛上每周五都下柠檬雨。结局 · 天气园丁",
-        "你坐船飞过晚霞，把一封信送给昨天的自己。结局 · 时间邮差",
-      ],
-    ][route.value][side];
+      "你拆开信，里面是一张会发光的地图。顺着它，你找到一座水下图书馆。",
+      "你把信投回邮筒，邮筒却长出翅膀，带你飞到一座浮岛。",
+      "你来到海边，浪花里有一弯小小的月亮，沙滩上传来海螺的歌声。",
+      "你走进密林。星光落在树梢，萤火虫在提灯里闪烁。",
+    ][mode.value * 2 + side];
+  } else {
+    ending.value = mode.value * 4 + route.value * 2 + side;
+    text.value += endings[ending.value][1];
+    if (!unlocked.value.includes(ending.value)) {
+      unlocked.value.push(ending.value);
+      save("life-endings", unlocked.value);
+    }
+  }
   stage.value++;
 }
 watch([a, b], () => (text.value = ""));
@@ -104,26 +129,43 @@ function daily() {
 }
 </script>
 <template>
-  <template v-if="id === 'life'"
-    ><div class="panel">
-      <div class="large">🛶</div>
-      <p>{{ text || "随机获得一个身份，走向四种不同的结局。" }}</p>
+  <template v-if="id === 'life'">
+    <div class="row" v-if="!stage || stage === 3">
+      <button
+        v-for="(title, i) in ['明日来信', '流星之夜']"
+        :class="{ on: mode === i }"
+        @click="
+          mode = i;
+          stage = 0;
+          text = '';
+          ending = -1;
+        "
+      >
+        {{ title }}
+      </button>
+    </div>
+    <div class="panel">
+      <div class="large">{{ mode ? "🌠" : "🛶" }}</div>
+      <p>{{ text || "随机获得一个身份，试试不同的选择会通往哪里。" }}</p>
+      <h3 v-if="ending >= 0">结局 · {{ endings[ending][0] }}</h3>
     </div>
     <button v-if="stage === 0 || stage === 3" class="btn" @click="life">
       {{ stage ? "重新出发" : "抽取身份" }}
     </button>
     <div v-else class="row">
       <button
-        v-for="(x, i) of stage === 1
-          ? ['拆开信', '寄回去']
-          : route
-            ? ['种一朵云', '乘船远行']
-            : ['翻开未来', '写一本书']"
+        v-for="(x, i) of choices[mode * 3 + (stage === 1 ? 0 : 1 + route)]"
         @click="act(i)"
       >
         {{ x }}
       </button>
-    </div></template
+    </div>
+    <details>
+      <summary>结局图鉴 · {{ unlocked.length }} / 8</summary>
+      <p v-for="(x, i) of endings">
+        {{ i + 1 }} · {{ unlocked.includes(i) ? x[0] : "尚未发现" }}
+      </p>
+    </details></template
   >
   <template v-else-if="id === 'story'"
     ><div class="row">
@@ -165,6 +207,12 @@ function daily() {
   >
 </template>
 <style scoped>
+details {
+  margin-top: 24px;
+}
+summary {
+  cursor: pointer;
+}
 .spread {
   display: flex;
   justify-content: center;

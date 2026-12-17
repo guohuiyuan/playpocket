@@ -1,0 +1,51 @@
+/* Use the stable small viewport for cover geometry and scroll depth so mobile
+   browser controls cannot move the article or retime the cover's parallax. */
+
+/*
+  Light-weight scrim: the artwork stays vivid at the edges while a soft pool of shade
+  behind the title and under the navigation keeps white text legible.
+*/
+.cover-scrim {
+  --scrim: 24 10 22;
+  background:
+    radial-gradient(
+      ellipse 62% 52% at 50% 44%,
+      rgb(var(--scrim) / 0.34),
+      transparent 72%
+    ),
+    linear-gradient(
+      to bottom,
+      rgb(var(--scrim) / 0.38),
+      rgb(var(--scrim) / 0) 24%
+    ),
+    rgb(var(--scrim) / 0.14);
+}
+
+.dark .cover-scrim {
+  --scrim: 16 10 30;
+  background:
+    radial-gradient(
+      ellipse 62% 52% at 50% 44%,
+      rgb(var(--scrim) / 0.42),
+      transparent 72%
+    ),
+    linear-gradient(
+      to bottom,
+      rgb(var(--scrim) / 0.46),
+      rgb(var(--scrim) / 0) 26%
+    ),
+    rgb(var(--scrim) / 0.3);
+}
+
+.cover-copy {
+  --rise-y: 1.75rem;
+  --rise-blur: 10px;
+  --rise-delay: 120ms;
+  --stagger: 110ms;
+}
+
+.cover-copy :is(h1, h2) {
+  text-shadow:
+    0 0.15rem 0.35rem rgb(28 8 20 / 0.45),
+    0 0.4rem 1.6rem rgb(233 84 107 / 0.35);
+}

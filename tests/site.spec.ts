@@ -42,11 +42,13 @@ for (const channel of ["web", "bilibili", "douyin"]) {
           "today",
         ].includes(x.id),
     );
-    await expect(page.locator("article")).toHaveCount(items.length);
+    await expect(page.locator("article")).toHaveCount(9);
     if (channel !== "web")
       await expect(page.locator("input[type=search]")).toHaveCount(0);
     if (channel === "web")
       await page.screenshot({ path: "test-results/mobile.png" });
+    await click(page, "全部");
+    await expect(page.locator("article")).toHaveCount(items.length);
     for (const x of items) {
       await click(page, x.name);
       await expect(page.locator(".game h1")).toHaveText(x.name);
@@ -63,7 +65,7 @@ for (const channel of ["web", "bilibili", "douyin"]) {
           case "fishing":
             await click(page, "抛竿");
             await click(page, "立即收线");
-            await expect(page.getByText(/背包 1/)).toBeVisible();
+            await expect(page.getByText(/鱼竿.*背包 1/)).toBeVisible();
             await click(page, "出售全部");
             break;
           case "dish":
@@ -141,7 +143,7 @@ for (const channel of ["web", "bilibili", "douyin"]) {
             await expect(page.getByText("还没有记录")).toHaveCount(0);
             break;
           case "time":
-            await page.locator("input").fill("12:42");
+            await page.getByLabel("下班时间").fill("12:42");
             break;
           case "music":
             await click(page, "Do");
@@ -166,13 +168,11 @@ for (const channel of ["web", "bilibili", "douyin"]) {
           case "poster":
           case "photo":
             if (x.id === "photo") {
-              await page
-                .locator("input")
-                .setInputFiles({
-                  name: "test.png",
-                  mimeType: "image/png",
-                  buffer: await page.screenshot(),
-                });
+              await page.locator("input[type=file]").setInputFiles({
+                name: "test.png",
+                mimeType: "image/png",
+                buffer: await page.screenshot(),
+              });
               await click(page, "旋转");
             }
             const down = page.waitForEvent("download");
@@ -188,7 +188,7 @@ for (const channel of ["web", "bilibili", "douyin"]) {
 test("favorites hidden persistence and search", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/web/");
-  await expect(page.locator("article")).toHaveCount(24);
+  await expect(page.locator("article")).toHaveCount(9);
   await page.screenshot({ path: "test-results/desktop.png" });
   await click(page, "收藏猜成语");
   await click(page, "我的收藏");
@@ -198,6 +198,7 @@ test("favorites hidden persistence and search", async ({ page }) => {
   await page.getByRole("switch", { name: "猜成语", exact: true }).click();
   await click(page, "完成");
   await page.reload();
+  await click(page, "全部");
   await expect(page.locator("article")).toHaveCount(23);
   await page.getByRole("searchbox").fill("成语");
   await expect(page.locator("article")).toHaveCount(1);
@@ -211,4 +212,113 @@ test("runtime override and blocked hash", async ({ page }) => {
   await expect(page.locator(".hero h1")).toHaveText("今天吃什么");
   await click(page, "开始玩");
   await expect(page.locator(".game h1")).toHaveText("今天吃什么");
+});
+
+test("Koharu preferences persist and picks remain configurable", async ({
+  page,
+}) => {
+  await page.goto("/web/");
+  await expect(page.locator(".wave use")).toHaveCount(3);
+  await expect(page.locator("article").first()).toContainText("猜成语");
+  await click(page, "切换深色");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await click(page, "插件管理");
+  await page.getByRole("checkbox").uncheck();
+  await page.getByRole("switch", { name: "音感挑战" }).click();
+  await click(page, "完成");
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/motion-off/);
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.locator("article")).toHaveCount(8);
+  await expect(page.locator(".petals")).toHaveCount(0);
+  await click(page, "切换浅色");
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+});
+test("story paths and collection persist", async ({ page }) => {
+  await page.goto("/web/#life");
+  for (const [mode, first, lasts] of [
+    ["明日来信", "拆开信", ["翻开未来", "写一本书"]],
+    ["明日来信", "寄回去", ["种一朵云", "乘船远行"]],
+    ["流星之夜", "前往海边", ["捞起月亮", "拾起海螺"]],
+    ["流星之夜", "走进森林", ["仰望星空", "点亮提灯"]],
+  ] as const) {
+    for (const last of lasts) {
+      await click(page, mode);
+      await click(page, "抽取身份");
+      await click(page, first);
+      await click(page, last);
+      await expect(page.locator(".game h3")).toContainText("结局");
+    }
+  }
+  await page.reload();
+  await expect(page.locator("summary")).toContainText("8 / 8");
+});
+test("daily challenge resumes after practice and reload", async ({ page }) => {
+  await page.goto("/web/#idiom");
+  await page.locator("form input").fill("天天向上");
+  await click(page, "提交");
+  await click(page, "自由练习");
+  await expect(page.locator(".line")).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator(".line")).toHaveCount(2);
+  await expect(page.locator(".line").first()).toHaveText("天天向上");
+});
+test("memory levels, completion and personal best", async ({ page }) => {
+  await page.goto("/web/#memory");
+  await click(page, "12 对");
+  await expect(page.locator(".mem button")).toHaveCount(24);
+  await click(page, "4 对");
+  const cards = page.locator(".mem button");
+  const values = new Map<string, number[]>();
+  for (let i = 0; i < 8; i += 2) {
+    await cards.nth(i).click();
+    await cards.nth(i + 1).click();
+    for (const n of [i, i + 1]) {
+      const face = await cards.nth(n).innerText();
+      values.set(face, [...(values.get(face) || []), n]);
+    }
+    await expect(page.locator(".mem .up")).toHaveCount(0);
+  }
+  for (const [a, b] of values.values()) {
+    if (!(await cards.nth(a).getAttribute("class"))?.includes("matched")) {
+      await cards.nth(a).click();
+      await cards.nth(b).click();
+    }
+  }
+  await expect(page.getByRole("status")).toContainText("刷新个人纪录");
+  await page.reload();
+  await click(page, "4 对");
+  await expect(page.locator(".hint")).toHaveText(/最佳 · \d+ 步/);
+});
+
+test("pitch quiz offers note identification and reviews all five rounds", async ({
+  page,
+}) => {
+  await page.goto("/web/#pitch");
+  await click(page, "听音辨名");
+  for (let i = 0; i < 5; i++) {
+    await click(page, "播放单音");
+    await click(page, "C");
+    await click(page, i === 4 ? "查看成绩" : "下一题");
+  }
+  await expect(
+    page.locator(".panel p").filter({ hasText: /音名/ }),
+  ).toHaveCount(5);
+});
+test("restore fish inventory and sell old catches", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "playpocket:fish-v1",
+      JSON.stringify({
+        coins: 8,
+        level: 1,
+        bag: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        best: [2, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      }),
+    ),
+  );
+  await page.goto("/web/#fishing");
+  await click(page, "出售全部");
+  await click(page, "升级 · 10 金币");
+  await expect(page.getByText(/鱼竿 Lv.2.*金币 0/)).toBeVisible();
 });

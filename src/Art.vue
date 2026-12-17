@@ -190,17 +190,15 @@ const icons: Record<string, unknown> = {
       <g v-else transform="rotate(-10 105 60)">
         <rect x="68" y="24" width="77" height="78" rx="21" fill="#fc946b" />
         <rect x="66" y="17" width="77" height="78" rx="21" />
-        <component
-          :is="icons[id] || Dices"
-          x="81"
-          y="32"
-          width="47"
-          height="47"
-          style="width: 47px; height: 47px"
-          color="#263438"
-          fill="#ffdb67"
-          :stroke-width="1.8"
-        />
+        <g transform="translate(81 33) scale(1.95)">
+          <component
+            :is="icons[id] || Dices"
+            :size="24"
+            color="#263438"
+            fill="#ffdb67"
+            :stroke-width="1.7"
+          />
+        </g>
       </g>
     </g>
   </svg>

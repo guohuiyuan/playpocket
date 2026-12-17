@@ -7,15 +7,15 @@ export const groups = [
   "创作工具",
 ];
 const entries: [string, string, string, number, string, string][] = [
-  ["fishing", "悠闲钓鱼", "收集十种奇妙鱼获", 1, "Lake", "#bcdfed"],
-  ["idiom", "猜成语", "七次机会猜成语", 2, "Quiz", "#ffe69b"],
+  ["fishing", "悠闲钓鱼", "把握收线时机，收集十种鱼获", 1, "Lake", "#bcdfed"],
+  ["idiom", "猜成语", "每日一题，七次猜中", 2, "Quiz", "#ffe69b"],
   ["pitch", "音感挑战", "听一听，哪个音更高？", 3, "Quiz", "#dfd4fc"],
   ["dish", "今天吃什么", "抽道家常菜，看看做法", 4, "Luck", "#ffcdbb"],
   ["word", "猜单词", "用颜色线索猜出英文单词", 2, "Quiz", "#c8ecce"],
   ["wheel", "幸运转盘", "让转盘帮你做个决定", 4, "Luck", "#ffd5da"],
-  ["life", "人生重开", "抽取身份，选择你的奇遇", 3, "Story", "#c3e4f6"],
-  ["emoji", "表情猜谜", "四个表情藏着一个成语", 2, "Quiz", "#ffdf93"],
-  ["memory", "翻牌记忆", "翻开相同的牌，挑战最少步数", 1, "Board", "#d5cdf5"],
+  ["life", "人生重开", "抽身份，解锁八种结局", 3, "Story", "#c3e4f6"],
+  ["emoji", "表情猜谜", "看四个表情猜成语", 2, "Quiz", "#ffdf93"],
+  ["memory", "翻牌记忆", "翻出配对，挑战三星", 1, "Memory", "#d5cdf5"],
   ["jp", "日语小测", "用五道题练习日常日语", 2, "Quiz", "#ffcfd9"],
   ["ac", "口袋空调", "开机，调温，听一阵白噪声", 4, "Life", "#bfebed"],
   ["tarot", "灵感牌阵", "用三张牌串起一段故事", 3, "Story", "#d6cdfb"],
@@ -47,10 +47,14 @@ export type Config = {
   enabled?: string[];
   disabled?: string[];
   featured?: string;
+  picks?: string[];
 };
 export function resolveItems(config: Config, hidden: string[] = []) {
   const list = config.enabled ?? catalog.map((x) => x.id);
   if (
+    (config.picks !== undefined &&
+      (!Array.isArray(config.picks) ||
+        !config.picks.every((x) => typeof x === "string"))) ||
     !Array.isArray(list) ||
     !list.every((x) => typeof x === "string") ||
     (config.disabled !== undefined &&
