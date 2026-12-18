@@ -107,6 +107,7 @@ const match = computed(() =>
       <FortuneImage
         v-if="card"
         :card="card"
+        :index="signs.indexOf(card)"
         :path="pack"
         :variation="variation"
       />

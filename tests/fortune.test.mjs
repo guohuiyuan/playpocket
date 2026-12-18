@@ -1,9 +1,55 @@
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fortuneGlyphs, drawFortune } from "../src/fortune.ts";
+import {
+  fortuneGlyphs,
+  drawFortune,
+  inkPath,
+  paintInk,
+} from "../src/fortune.ts";
+import sharp from "sharp";
+import { createHash } from "node:crypto";
 
 const cards = JSON.parse(readFileSync("src/packs/fortune.json", "utf8"));
+
+test("every fortune matches its original sakura title and body layer", async () => {
+  const digest = createHash("sha256");
+  for (const [index, card] of cards.entries()) {
+    const bytes = readFileSync("public/" + inkPath(index));
+    digest.update(JSON.stringify(card)).update(bytes);
+    const { data, info } = await sharp(bytes)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    assert.deepEqual([info.width, info.height, info.channels], [180, 380, 4]);
+    let white = 0,
+      black = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (!data[i + 3]) continue;
+      const x = (i / 4) % 180,
+        y = Math.floor(i / 720);
+      assert(x > 0 && x < 179 && y > 0 && y < 379);
+      if (y < 70 && data[i] > 220) white++;
+      if (y > 108 && data[i] < 35) black++;
+    }
+    assert(white > 60 && black > 100, card.content);
+  }
+  assert.equal(
+    digest.digest("hex"),
+    "e128fd72c7a22952e8fd0bf632d2df60fe82a91a828cbac2f17f966456ec47e2",
+  );
+  const ink = {};
+  paintInk(
+    {
+      drawImage(...args) {
+        assert.deepEqual(args, [ink, 0, 0, 180, 380, 65, 110, 90, 190]);
+      },
+    },
+    ink,
+    40,
+    80,
+    240,
+  );
+});
 
 test("all fortune titles and characters stay within the original red and white fields", () => {
   for (const card of cards) {

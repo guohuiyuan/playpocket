@@ -217,6 +217,13 @@ try {
           : id === "pig"
             ? { items: await records("pig") }
             : {};
+    if (id === "today") {
+      await mkdir(join(src, "fortune"));
+      for (const i of pack.items.keys()) {
+        const file = "fortune/" + i + ".png";
+        await copyFile(join("public", file), join(src, file));
+      }
+    }
     const conf = await read("dist/douyin/plugins.json");
     const catalogue = main
       ? resolveItems(conf)

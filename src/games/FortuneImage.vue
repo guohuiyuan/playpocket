@@ -1,31 +1,24 @@
 <script setup lang="ts">
-import { onUnmounted, ref, watch } from "vue";
-import { library, online, readFile, readImage, web } from "../material";
-import { drawFortune, type Fortune } from "../fortune";
+import { ref, watch } from "vue";
+import { library, online, readImage, web } from "../material";
+import { drawFortune, paintInk, inkPath, type Fortune } from "../fortune";
 
-const props = defineProps<{ card: Fortune; path: string; variation: number }>();
+const props = defineProps<{
+  card: Fortune;
+  index: number;
+  path: string;
+  variation: number;
+}>();
 const url = ref("");
 const failed = ref(false);
-const fallback = '"Kaiti SC", KaiTi, STKaiti, serif';
-let font: Promise<string> | undefined;
-let registered: FontFace | undefined;
-let disposed = false;
-onUnmounted(() => {
-  disposed = true;
-  if (registered) document.fonts.delete(registered);
-});
-async function loadFont() {
-  if (!library.value.has("Font/sakura.ttf") || !window.FontFace)
-    return fallback;
+async function loadInk(index: number) {
+  const img = new Image();
+  img.src = "./" + inkPath(index);
   try {
-    const bytes = await (await readFile("Font/sakura.ttf")).arrayBuffer();
-    const face = await new FontFace("PocketSakura", bytes).load();
-    if (disposed) return fallback;
-    document.fonts.add(face);
-    registered = face;
-    return "PocketSakura, " + fallback;
+    await img.decode();
+    return img;
   } catch {
-    return fallback;
+    return null;
   }
 }
 function paper(ctx: CanvasRenderingContext2D) {
@@ -53,6 +46,7 @@ watch(
     failed.value = false;
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d")!;
+    const layer = loadInk(props.index);
     let image: ImageBitmap | undefined;
     if (path) {
       try {
@@ -72,12 +66,12 @@ watch(
       canvas.height = 428;
       paper(ctx);
     }
+    const ink = await layer;
     if (!active) return;
-    const family = entries.has("Font/sakura.ttf")
-      ? await (font ??= loadFont())
-      : fallback;
-    if (!active) return;
-    drawFortune(ctx, card, image ? 0 : -32, image ? 0 : -44, 480, family);
+    const x = image ? 0 : -32,
+      y = image ? 0 : -44;
+    if (ink) paintInk(ctx, ink, x, y, 480);
+    else drawFortune(ctx, card, x, y, 480, '"Kaiti SC", KaiTi, STKaiti, serif');
     url.value = canvas.toDataURL("image/png");
   },
   { immediate: true },

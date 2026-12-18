@@ -745,7 +745,11 @@ test("daily card remains stable, random signs differ, lots are unique", async ({
   page,
 }) => {
   await page.goto("/web/#today");
+  const ink = page.waitForResponse((response) =>
+    /\/fortune\/\d+\.png$/.test(response.url()),
+  );
   await click(page, "打开今日心情卡");
+  expect((await ink).ok()).toBeTruthy();
   const sign = page.locator(".game h3"),
     first = await sign.innerText();
   const image = page.locator(".game img.original");
@@ -768,7 +772,7 @@ test("daily card remains stable, random signs differ, lots are unique", async ({
   expect(drawn.size).toBe(6);
   await click(page, "回到今日签");
   await expect(sign).toHaveText(first);
-  expect(await image.getAttribute("src")).toBe(firstImage);
+  await expect(image).toHaveAttribute("src", firstImage!);
   await click(page, "随机换一签");
   await page.reload();
   await click(page, "打开今日心情卡");

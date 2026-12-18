@@ -1,5 +1,5 @@
 import { portraitLevel, sizes } from "../src/portrait";
-import { drawFortune } from "../src/fortune";
+import { drawFortune, inkPath, paintInk } from "../src/fortune";
 import { wives, another, dailyIndex } from "../src/wives";
 import { dateKey, shuffle, pick } from "../src/core";
 import { pool, ten } from "../src/wish";
@@ -201,7 +201,9 @@ export function game(u) {
     const names = arr.filter((k) => k.startsWith(themes[i] + "#"));
     const key = Number(today.replaceAll("-", ""));
     const original = key % rows.length;
-    const card = rows[s.which ?? original];
+    const index = s.which ?? original;
+    const card = rows[index];
+    const ink = u.loadImage(inkPath(index));
     cycle(
       themes.map((t) => t.slice(8, -4)),
       i,
@@ -215,7 +217,12 @@ export function game(u) {
       names[s.picture ?? key % names.length],
       Math.max(120, Math.min(332, h - (compact ? 230 : 278))),
     );
-    if (frame) drawFortune(u.ctx, card, frame.left, frame.top, frame.width);
+    if (frame) {
+      if (ink.width && ink.height)
+        paintInk(u.ctx, ink, frame.left, frame.top, frame.width);
+      else if (ink.complete)
+        drawFortune(u.ctx, card, frame.left, frame.top, frame.width);
+    }
     if (compact) line(card.title + " · " + card.content, 14, pink, true);
     else {
       line(card.title, 21, pink, true);

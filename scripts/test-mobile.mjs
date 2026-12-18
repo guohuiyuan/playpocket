@@ -82,13 +82,18 @@ try {
       ctx.drawImage = function (image, ...args) {
         if (this.canvas.id === "game")
           window.drawnWidth = image.naturalWidth || image.width;
+        if (this.canvas.id === "game" && image.src?.includes("/fortune/"))
+          window.ink = { file: image.src.split("/").pop(), args };
         return draw.call(this, image, ...args);
       };
       const fill = ctx.fillText,
         rect = ctx.fillRect;
       window.labels = [];
       ctx.fillRect = function (...a) {
-        if (this.canvas.id === "game" && a[2] === 360) window.labels = [];
+        if (this.canvas.id === "game" && a[2] === 360) {
+          window.labels = [];
+          window.ink = null;
+        }
         return rect.apply(this, a);
       };
       ctx.fillText = function (t, x, y, ...a) {
@@ -435,25 +440,20 @@ try {
         await has("已收藏");
       } else if (r.name.includes("today")) {
         const onCard = async () => {
-          await page.waitForFunction(
-            () =>
-              window.labels.filter((x) => x.t.length === 1 && x.y > 120)
-                .length >= 6,
-          );
-          const items = await labels();
+          await page.waitForFunction(() => window.ink);
+          const ink = await page.evaluate(() => window.ink);
           const rows = JSON.parse(readFileSync("src/packs/fortune.json"));
-          const card = rows.find((r) => items.some((x) => x.t === r.content));
-          assert(card, "missing fortune caption");
-          const title = items.find((x) => x.t === card.title);
+          const row = rows[Number(ink.file.split(".")[0])];
+          assert(row);
+          const items = await labels();
           assert(
-            title.x < 160 && title.y > 100,
-            "title should be in red field",
+            items.some((x) => x.t === row.title) &&
+              items.some((x) => x.t === row.content),
+            "caption must match sakura layer",
           );
-          const chars = items.filter(
-            (x) => x.x < 160 && x.y > title.y && x.y < 465 && x.t.length === 1,
-          );
-          assert.equal(chars.map((x) => x.t).join(""), card.content);
-          return card.content;
+          assert.deepEqual(ink.args.slice(0, 4), [0, 0, 180, 380]);
+          assert(ink.args[4] < 130 && ink.args[5] > 90);
+          return row.content;
         };
         const daily = await onCard();
         await click("随机换一签");

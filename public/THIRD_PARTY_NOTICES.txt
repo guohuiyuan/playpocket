@@ -1,3 +1,8 @@
+=== Fortune text ===
+Rendered from Fortune/text.json using Font/sakura.ttf in FloatTech/zbpdata.
+The font file is not distributed with PlayPocket. Text placement follows
+https://github.com/FloatTech/ZeroBot-Plugin/blob/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/fortune/fortune.go
+
 === Astro Koharu ===
 Copyright cosZone/astro-koharu contributors. GNU AGPL version 3.
 Source https://github.com/cosZone/astro-koharu/tree/e91d3859f72d18a47a149507f00b77b4c2b7ad72
