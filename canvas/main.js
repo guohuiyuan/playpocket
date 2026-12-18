@@ -337,7 +337,7 @@ function home() {
     box(14, y, 332, ht, "white");
     ctx.save();
     if (__BILI__) ctx.clip();
-    art("lake.png", 14, y, 118, ht, "cover");
+    art("icons/mcfish.png", 14, y, 118, ht, "cover");
     ctx.restore();
     text("像素钓鱼", 143, y + ht * 0.37, 17, ink, true, "left");
     text("站长推荐", 143, y + ht * 0.7, 12, pink, true, "left");

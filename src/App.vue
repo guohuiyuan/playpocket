@@ -40,6 +40,7 @@ import Pack from "./Pack.vue";
 import { mount, connected, connect } from "./material";
 import Art from "./Art.vue";
 import Wave from "./koharu/Wave.vue";
+import { modules } from "./registry";
 const restricted =
   import.meta.env.MODE === "bilibili" || import.meta.env.MODE === "douyin";
 if (
@@ -49,23 +50,7 @@ if (
 )
   mount();
 if (!restricted && location.hostname === "guohuiyuan.github.io") connect();
-const modules =
-  import.meta.env.MODE === "bilibili" || import.meta.env.MODE === "douyin"
-    ? import.meta.glob([
-        "./games/*.vue",
-        "!./games/Tools.vue",
-        "!./games/Library.vue",
-        "!./games/Essay.vue",
-        "!./games/Curse.vue",
-        "!./games/DailyWife.vue",
-        "!./games/Wish.vue",
-        "!./games/Pig.vue",
-        "!./games/Posts.vue",
-        "!./games/Cards.vue",
-        "!./games/Reborn.vue",
-        "!./games/Symbols.vue",
-      ])
-    : import.meta.glob("./games/*.vue");
+const github = restricted ? "" : "https://github.com/";
 const pages = Object.fromEntries(
   Object.entries(modules).map(([k, v]) => [
     k.split("/").pop()!.split(".")[0],
@@ -339,17 +324,7 @@ onUnmounted(() => window.removeEventListener("hashchange", change));
       <aside>
         <section class="hero box" v-if="feature && filter !== -1 && !query">
           <div class="scene" :style="{ background: feature.bg }">
-            <img
-              v-if="feature.id === 'mcfish'"
-              class="lake"
-              src="/pixel-lake.svg"
-              alt="像素湖面上跃起的金鱼和浮漂"
-            /><img
-              v-else-if="feature.id === 'fishing'"
-              class="lake"
-              src="/lake.svg"
-              alt="小猫钓鱼"
-            /><Art v-else :id="feature.id" />
+            <Art :id="feature.id" />
             <span class="ribbon"
               ><Star :size="14" fill="currentColor" />站长推荐</span
             >
@@ -451,14 +426,14 @@ onUnmounted(() => window.removeEventListener("hashchange", change));
       <Flower2 :size="15" /> PlayPocket ·
       <template v-if="!restricted"
         ><a
-          href="https://github.com/guohuiyuan/playpocket"
+          :href="github + 'guohuiyuan/playpocket'"
           target="_blank"
           rel="noopener"
           >源码</a
         >
         ·
         <a
-          href="https://github.com/cosZone/astro-koharu"
+          :href="github + 'cosZone/astro-koharu'"
           target="_blank"
           rel="noopener"
           >Astro Koharu</a

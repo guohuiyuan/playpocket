@@ -57,6 +57,16 @@ for (const channel of ["web", "bilibili", "douyin"]) {
           ].includes(x.id)),
     );
     await expect(page.locator("article")).toHaveCount(9);
+    await expect(page.locator(".scene img.art")).toHaveAttribute(
+      "src",
+      "./covers/mcfish.webp",
+    );
+    await expect(page.locator("article img.art")).toHaveCount(9);
+    await page
+      .locator("img.art")
+      .evaluateAll((list) =>
+        Promise.all(list.map((el) => (el as HTMLImageElement).decode())),
+      );
     if (channel !== "web")
       await expect(page.locator("input[type=search]")).toHaveCount(0);
     if (channel === "web")

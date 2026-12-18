@@ -11,9 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve, relative } from "node:path";
 import { build } from "esbuild";
-import { createServer, build as viteBuild } from "vite";
-import { h } from "vue";
-import { renderToString } from "vue/server-renderer";
+import { build as viteBuild } from "vite";
+import { entries } from "../src/catalog.ts";
 import { execFileSync } from "node:child_process";
 import { zipSync } from "fflate";
 import sharp from "sharp";
@@ -195,24 +194,12 @@ try {
         .resize(580)
         .png()
         .toFile(join(src, "lake.png"));
-      const server = await createServer({
-        server: { middlewareMode: true, hmr: false, watch: null },
-        appType: "custom",
-      });
-      try {
-        const Art = (await server.ssrLoadModule("/src/Art.vue")).default;
-        await mkdir(join(src, "icons"));
-        for (const item of catalogue) {
-          const svg = (await renderToString(h(Art, { id: item.id }))).replace(
-            "<svg ",
-            '<svg xmlns="http://www.w3.org/2000/svg" width="210" height="120" ',
-          );
-          await sharp(Buffer.from(svg))
-            .png()
-            .toFile(join(src, "icons", item.id + ".png"));
-        }
-      } finally {
-        await server.close();
+      await mkdir(join(src, "icons"));
+      for (const { id } of catalogue) {
+        await sharp("public/covers/" + id + ".webp")
+          .resize(300)
+          .png({ palette: true })
+          .toFile(join(src, "icons", id + ".png"));
       }
       await mkdir(join(src, "audio"));
       tones.forEach((freq, i) =>
@@ -224,10 +211,71 @@ try {
         join(src, "audio/wind.mp3"),
       );
       const b = join(temp, "bili-main");
-      await cp("dist/bilibili", b, { recursive: true });
-      const settings = await read(join(b, "plugins.json"));
-      settings.disabled.push("wife");
-      await writeFile(join(b, "plugins.json"), JSON.stringify(settings));
+      // The store collection ships only the games in its menu. The preview and
+      // website keep their configurable registries, including standalone games.
+      const settings = await read("dist/bilibili/plugins.json");
+      const enabled = resolveItems(settings)
+        .map((x) => x.id)
+        .filter((id) => Object.hasOwn(symbols, id));
+      const selected = entries.filter(([id]) => enabled.includes(id));
+      const modules = [...new Set(selected.map((row) => row[4]))].map(
+        (name) => {
+          const file = JSON.stringify("./games/" + name + ".vue");
+          return file + ":()=>import(" + file + ")";
+        },
+      );
+      const poems = (await records("poems")).map(({ image, ...poem }) => poem);
+      await viteBuild({
+        mode: "bilibili",
+        logLevel: "error",
+        build: { outDir: b, emptyOutDir: false, copyPublicDir: false },
+        plugins: [
+          {
+            name: "store-collection",
+            enforce: "pre",
+            load(id) {
+              // Artwork is local. Keep the attribution in THIRD_PARTY_NOTICES.txt.
+              if (id.endsWith("/src/packs/poems.json"))
+                return JSON.stringify(poems);
+              if (id.endsWith("/src/catalog.ts"))
+                return "export const entries=" + JSON.stringify(selected);
+              if (id.endsWith("/src/registry.ts"))
+                return "export const modules={" + modules.join(",") + "}";
+            },
+          },
+        ],
+      });
+      for (const file of [
+        "LICENSE.txt",
+        "THIRD_PARTY_NOTICES.txt",
+        "icon.svg",
+        "spring-mobile.webp",
+        "spring.webp",
+        "pixel-lake.svg",
+        "lake.svg",
+        "mix",
+        "hyaku",
+        "zbp",
+      ]) {
+        await cp(join("dist/bilibili", file), join(b, file), {
+          recursive: true,
+          filter: (f) => !f.endsWith("symbols.bin"),
+        });
+      }
+      await mkdir(join(b, "covers"));
+      for (const id of enabled)
+        await copyFile(
+          "public/covers/" + id + ".webp",
+          join(b, "covers", id + ".webp"),
+        );
+      await writeFile(
+        join(b, "plugins.json"),
+        JSON.stringify({
+          enabled,
+          featured: settings.featured,
+          picks: settings.picks.filter((id) => enabled.includes(id)),
+        }),
+      );
       await cp(join(src, "media"), join(b, "media"), { recursive: true });
       const html = await readFile(join(b, "index.html"), "utf8");
       await writeFile(

@@ -5,6 +5,7 @@
   "type": "module",
   "license": "AGPL-3.0-only",
   "scripts": {
+    "covers": "node --import tsx scripts/covers.mjs",
     "dev": "vite",
     "local": "node scripts/serve.mjs --pack",
     "typecheck": "vue-tsc --noEmit",

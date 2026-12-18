@@ -242,11 +242,31 @@ try {
     } else if (main && !dy) {
       await page.setViewportSize({ width: 375, height: 375 });
       const go = async (k) => page.goto("http://127.0.0.1/entry/#" + k);
-      assert(
-        JSON.parse(
-          new TextDecoder().decode(files["plugins.json"]),
-        ).disabled.includes("wife"),
+      const { enabled } = JSON.parse(
+        new TextDecoder().decode(files["plugins.json"]),
       );
+      assert.equal(enabled.length, 21);
+      assert(!enabled.includes("wife"));
+      const ribbon = await page.locator(".ribbon").boundingBox();
+      assert(ribbon && ribbon.width < 30 && ribbon.height >= 44);
+      assert.deepEqual(
+        Object.keys(files)
+          .filter((f) => f.startsWith("covers/"))
+          .sort(),
+        enabled.map((id) => "covers/" + id + ".webp").sort(),
+      );
+      assert(
+        !Object.keys(files).some((f) =>
+          /Party-|Vote-|Duel-|Portrait-|symbols\.bin/.test(f),
+        ),
+      );
+      await page.getByRole("button", { name: "全部", exact: true }).click();
+      await page.waitForFunction(
+        () => document.querySelectorAll("article img.art").length === 21,
+      );
+      await page
+        .locator("article img.art")
+        .evaluateAll((list) => Promise.all(list.map((img) => img.decode())));
       await go("mcfish");
       await page.locator("img[alt=装备]").evaluate((i) => i.decode());
       await go("poker");

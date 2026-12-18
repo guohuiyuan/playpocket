@@ -102,7 +102,9 @@ python scripts/import-data.py zbpdata-main.zip ZeroBot-Plugin-Playground
 - `disabled` 优先，未知和重复 ID 会被忽略。精选项不可用时显示第一项。
 - 每个人的本地隐藏设置在站点配置之后应用，无法通过直接访问 `#插件ID` 打开已下架的玩法。
 - 修改 [config/bilibili.json](config/bilibili.json) 和 [config/douyin.json](config/douyin.json) 可分别覆盖主推、精选与顺序，禁用列表与公共配置合并。已上传的静态包需要重新构建、上传才能生效。
-- 新增玩法时注册到 [src/core.ts](src/core.ts)，在 `src/games/` 添加对应的 Vue 组件，使用 `id` 区分同组玩法。组件按需加载。
+- 新增玩法时注册到 [src/catalog.ts](src/catalog.ts)，在 `src/games/` 添加对应的 Vue 组件，使用 `id` 区分同组玩法。组件按需加载。
+- 每个插件用一张透明底插画 `artwork/<id>.webp`。执行 `npm run covers` 生成网页索引图和 `dist/covers/<id>/` 下的横版封面、图标、竖版封面。生成时使用本机中文字体和 Playwright，Windows 默认使用 Edge。普通构建直接读取已生成的索引图。发布包名见生成的 `catalog.json`，其中 `dailywife` 对应 `wife.zip`，`wife` 对应 `guess.zip`。
+- B 站投稿使用 `dist/releases/bilibili/main.zip`。它按合集实际启用的玩法生成组件清单，只附带这些玩法的封面。`dist/bilibili.zip` 用于开发预览，包含单独投稿的看图猜角色入口。
 
 ## 运行和验证
 
