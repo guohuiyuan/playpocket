@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve, relative } from "node:path";
 import { build } from "esbuild";
 import { build as viteBuild } from "vite";
+import { parse } from "vue/compiler-sfc";
 import { entries } from "../src/catalog.ts";
 import { execFileSync } from "node:child_process";
 import { zipSync } from "fflate";
@@ -20,6 +21,45 @@ import { createHash } from "node:crypto";
 import { resolveItems } from "../src/core.ts";
 
 const output = "dist/releases";
+
+// In the collection, restricted is always true. Drop the web-only branches
+// before Vue hoists file inputs and other controls into the offline bundle.
+function collectionTemplate(source, id) {
+  if (!id.endsWith(".vue") || !source.includes("restricted")) return;
+  const root = parse(source, { filename: id }).descriptor.template?.ast;
+  if (!root) return;
+  const edits = [];
+  const directive = (node, name) =>
+    node?.props?.find((p) => p.rawName === "v-" + name);
+  function visit(parent) {
+    const children = parent.children.filter((n) => n.tag);
+    for (let i = 0; i < children.length; i++) {
+      const node = children[i];
+      const test = directive(node, "if")?.exp?.content.trim();
+      const next = children[i + 1];
+      const otherwise = directive(next, "else");
+      if (test === "!restricted" || node.tag === "Pack") {
+        edits.push([node.loc, ""]);
+        if (otherwise) edits.push([otherwise.loc, 'v-if="true"']);
+      } else if (test === "restricted" && otherwise) {
+        edits.push([next.loc, ""]);
+        i++;
+      } else {
+        visit(node);
+      }
+    }
+  }
+  visit(root);
+  for (const [loc, replacement] of edits.sort(
+    ([a], [b]) => b.start.offset - a.start.offset,
+  )) {
+    source =
+      source.slice(0, loc.start.offset) +
+      replacement +
+      source.slice(loc.end.offset);
+  }
+  return source;
+}
 const read = async (p) => JSON.parse(await readFile(p, "utf8"));
 const records = (n) => read("src/packs/" + n + ".json");
 const sets = {
@@ -233,6 +273,7 @@ try {
           {
             name: "store-collection",
             enforce: "pre",
+            transform: collectionTemplate,
             load(id) {
               // Artwork is local. Keep the attribution in THIRD_PARTY_NOTICES.txt.
               if (id.endsWith("/src/packs/poems.json"))

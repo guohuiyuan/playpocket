@@ -249,6 +249,14 @@ try {
       assert(!enabled.includes("wife"));
       const ribbon = await page.locator(".ribbon").boundingBox();
       assert(ribbon && ribbon.width < 30 && ribbon.height >= 44);
+      for (const [name, bytes] of Object.entries(files)) {
+        if (name.endsWith(".js"))
+          assert.doesNotMatch(
+            new TextDecoder().decode(bytes),
+            /type:"(?:search|file|text)"|我的图库|真心话大冒险|github\.com|upload\.wikimedia\.org/,
+            name,
+          );
+      }
       assert.deepEqual(
         Object.keys(files)
           .filter((f) => f.startsWith("covers/"))
@@ -267,6 +275,23 @@ try {
       await page
         .locator("article img.art")
         .evaluateAll((list) => Promise.all(list.map((img) => img.decode())));
+      for (const id of enabled) {
+        await go(id);
+        await page
+          .locator(".game > :nth-child(2)")
+          .waitFor({ state: "attached" });
+        assert.equal(
+          await page
+            .locator(
+              'input:not([type="checkbox"],[type="range"],[type="time"]),textarea,a[href]',
+            )
+            .count(),
+          0,
+          id,
+        );
+        if (id === "shindan")
+          await page.getByLabel("测定名字").selectOption({ index: 1 });
+      }
       await go("mcfish");
       await page.locator("img[alt=装备]").evaluate((i) => i.decode());
       await go("poker");
