@@ -83,7 +83,7 @@
 | [emozi](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/emozi) | 原逻辑需要额外接口、外部资源、模型或服务，未实现 |
 | [event](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/event) | 依赖群事件、身份、计时或共享状态，未实现 |
 | [font](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/font) | `poster` 本地画布排版，采用系统字体 |
-| [fortune](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/fortune) | `today` 106 条签文，可选原包 20 个主题 |
+| [fortune](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/fortune) | `today` 106 条签文绘入原包 20 个主题的底图，标题居中、正文竖排，网页可保存签图 |
 | [funny](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/funny) | `funny` 读取原 SQLite 库，需连接素材 |
 | [genshin](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/genshin) | `genshin` 本地十连、普通和五星池、图鉴。连接原包读取 173 张卡图。 |
 | [gif](https://github.com/FloatTech/ZeroBot-Plugin/tree/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/gif) | `photo` 基础图像操作，未实现原动图模板 |

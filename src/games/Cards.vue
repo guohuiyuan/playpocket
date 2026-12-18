@@ -5,6 +5,7 @@ import deck from "../packs/tarot.json";
 import formations from "../packs/spreads.json";
 import alternate from "../packs/another.json";
 import signs from "../packs/fortune.json";
+import FortuneImage from "./FortuneImage.vue";
 import Original from "../Original.vue";
 import themes from "../packs/themes.json";
 import { online, library } from "../material";
@@ -20,7 +21,9 @@ const pack = ref(""),
   line = ref(""),
   original = ref(""),
   variation = ref(0);
-const signTexts = [...new Set(signs.map((x) => x.title + " · " + x.content))];
+const byLine = new Map(signs.map((x) => [x.title + " · " + x.content, x]));
+const signTexts = [...byLine.keys()];
+const card = computed(() => byLine.get(line.value));
 let remaining: string[] = [];
 function change() {
   if (!remaining.length)
@@ -38,7 +41,8 @@ watch(packs, (p) => (pack.value = p[0] || ""), { immediate: true });
 function daily() {
   const date = dateKey(),
     old = load("daily", { date: "", line: "" }),
-    current = old.date === date && old.line ? old.line : pick(signTexts);
+    current =
+      old.date === date && byLine.has(old.line) ? old.line : pick(signTexts);
   original.value = current;
   save("daily", { date, line: current });
   restore();
@@ -100,11 +104,11 @@ const match = computed(() =>
       <select v-if="packs.length" aria-label="御签主题" v-model="pack">
         <option v-for="p in packs" :value="p">{{ p.slice(8, -4) }}</option>
       </select>
-      <Original
-        v-if="line && pack"
+      <FortuneImage
+        v-if="card"
+        :card="card"
         :path="pack"
         :variation="variation"
-        :alt="pack.slice(8, -4)"
       />
       <div v-else class="large">🌤️</div>
       <h3 aria-live="polite">{{ line || "今天，给自己一点时间" }}</h3>

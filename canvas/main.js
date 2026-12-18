@@ -250,22 +250,16 @@ function art(key, x, t, width, height, mode = "contain") {
     sw = cw;
     sh = ch;
   }
-  ctx.drawImage(
-    pic,
-    sx,
-    sy,
-    sw,
-    sh,
-    x + (width - sw * ratio) / 2,
-    t + (height - sh * ratio) / 2,
-    sw * ratio,
-    sh * ratio,
-  );
+  const left = x + (width - sw * ratio) / 2;
+  const top = t + (height - sh * ratio) / 2;
+  ctx.drawImage(pic, sx, sy, sw, sh, left, top, sw * ratio, sh * ratio);
+  return { left, top, width: sw * ratio };
 }
 function photo(path, height = 210) {
   box(14, y, 332, height, "white");
-  art(path, 20, y + 6, 320, height - 12);
+  const bounds = art(path, 20, y + 6, 320, height - 12);
   y += height + 8;
+  return bounds;
 }
 let pace;
 function animate(ms = 65) {

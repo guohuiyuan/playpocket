@@ -1,4 +1,5 @@
 import { portraitLevel, sizes } from "../src/portrait";
+import { drawFortune } from "../src/fortune";
 import { wives, another, dailyIndex } from "../src/wives";
 import { dateKey, shuffle, pick } from "../src/core";
 import { pool, ten } from "../src/wish";
@@ -210,7 +211,11 @@ export function game(u) {
         save();
       },
     );
-    photo(names[s.picture ?? key % names.length], size);
+    const frame = photo(
+      names[s.picture ?? key % names.length],
+      Math.max(120, Math.min(332, h - (compact ? 230 : 278))),
+    );
+    if (frame) drawFortune(u.ctx, card, frame.left, frame.top, frame.width);
     if (compact) line(card.title + " · " + card.content, 14, pink, true);
     else {
       line(card.title, 21, pink, true);

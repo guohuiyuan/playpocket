@@ -595,6 +595,42 @@ if (process.env.ZBPDATA_ZIP) {
     await page.goto("/web/#today");
     await click(page, "打开今日心情卡");
     await images(1);
+    const fortune = page.locator(".game img.original");
+    await expect(fortune).toHaveAttribute(
+      "alt",
+      await page.locator(".game h3").innerText(),
+    );
+    const report = await fortune.evaluate((node: HTMLImageElement) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 480;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(node, 0, 0);
+      const count = (
+        x: number,
+        y: number,
+        w: number,
+        h: number,
+        white: boolean,
+      ) => {
+        const data = ctx.getImageData(x, y, w, h).data;
+        let total = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (
+            white
+              ? data[i + 1] > 215 && data[i + 2] > 215
+              : data[i] < 90 && data[i + 1] < 90 && data[i + 2] < 90
+          )
+            total++;
+        }
+        return total;
+      };
+      return {
+        title: count(69, 80, 142, 39, true),
+        body: count(89, 164, 105, 274, false),
+      };
+    });
+    expect(report.title).toBeGreaterThan(40);
+    expect(report.body).toBeGreaterThan(100);
     const original = await page
       .locator(".game img.original")
       .evaluate(async (img) =>
@@ -702,14 +738,27 @@ test("daily card remains stable, random signs differ, lots are unique", async ({
   await click(page, "打开今日心情卡");
   const sign = page.locator(".game h3"),
     first = await sign.innerText();
+  const image = page.locator(".game img.original");
+  await expect(image).toHaveAttribute("alt", first);
+  const firstImage = await image.getAttribute("src");
+  const download = page.waitForEvent("download");
+  await click(page, "保存签图");
+  const png = await (await download).path();
+  expect(
+    "data:image/png;base64," +
+      (await import("node:fs")).readFileSync(png).toString("base64"),
+  ).toBe(firstImage);
   const drawn = new Set([first]);
   for (let i = 0; i < 5; i++) {
     await click(page, "随机换一签");
     drawn.add(await sign.innerText());
+    await expect(image).toHaveAttribute("alt", await sign.innerText());
+    expect(await image.getAttribute("src")).not.toBe(firstImage);
   }
   expect(drawn.size).toBe(6);
   await click(page, "回到今日签");
   await expect(sign).toHaveText(first);
+  expect(await image.getAttribute("src")).toBe(firstImage);
   await click(page, "随机换一签");
   await page.reload();
   await click(page, "打开今日心情卡");

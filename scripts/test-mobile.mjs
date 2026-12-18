@@ -389,9 +389,35 @@ try {
         await click("下一组 ›");
         await has("已收藏");
       } else if (r.name.includes("today")) {
+        const onCard = async () => {
+          await page.waitForFunction(
+            () =>
+              window.labels.filter((x) => x.t.length === 1 && x.y > 120)
+                .length >= 6,
+          );
+          const items = await labels();
+          const rows = JSON.parse(readFileSync("src/packs/fortune.json"));
+          const card = rows.find((r) => items.some((x) => x.t === r.content));
+          assert(card, "missing fortune caption");
+          const title = items.find((x) => x.t === card.title);
+          assert(
+            title.x < 160 && title.y > 100,
+            "title should be in red field",
+          );
+          const chars = items.filter(
+            (x) => x.x < 160 && x.y > title.y && x.y < 465 && x.t.length === 1,
+          );
+          assert.equal(chars.map((x) => x.t).join(""), card.content);
+          return card.content;
+        };
+        const daily = await onCard();
         await click("随机换一签");
+        const changed = await onCard();
+        assert.notEqual(changed, daily);
         await click("下一组 ›");
+        assert.equal(await onCard(), changed);
         await click("回到今日签");
+        assert.equal(await onCard(), daily);
       } else if (r.name.includes("tarot")) {
         await click("抽取 3 张");
         await click("下一张");
