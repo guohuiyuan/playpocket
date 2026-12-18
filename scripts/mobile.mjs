@@ -197,7 +197,7 @@ try {
       pig: 1160,
       today: 843,
       tarot: 156,
-      genshin: 173,
+      genshin: 193,
     };
     if (count !== expected[id]) throw Error("Incomplete " + id + " assets");
     const src = join(temp, id);

@@ -41,7 +41,8 @@
 - 商店使用本机金币、库存和每日行情，固定补货代替玩家供货。交易鱼竿每日限 10 根，其他物品每日限购 30 件。普通购买每满 20 笔获三张半价券。卖出扣 20% 手续费，可用唱片翻倍，垃圾可整批回收。旧档沿用 `mcfish-v1`，保留当前装备和背包，旧备用竿按满耐久无附魔迁移。
 - [今日老婆 · Wife](https://guohuiyuan.github.io/playpocket/#dailywife) 从 [zbpwife](https://github.com/FloatTech/zbpwife/tree/e1dba6b28d652ab6f23087a539abf3ab398bb5cb) 的 516 张图中按本地日期和设备存档抽取，随机换一位不覆盖今日结果。可收藏、回看、查看原图。这里或猜角色的「我的图库」导入 zbpwife-main.zip 后，同一页面的两个玩法共用原图。
 - [看图猜角色](https://guohuiyuan.github.io/playpocket/#wife) 每题两分钟三次机会，候选默认收起。展开后点击角色名即可作答，网页和 B 站也可手动输入。答错的候选会被划掉，重复作答不扣次数。每题可连续提示，最多三次。每次提示或答错都会让像素块变细一档，提示不消耗答题机会。四档分别为 8、12、16、24 格，提示达到上限时仍是像素图。答对、机会用尽或超时后展示清晰图和答案。Pages 默认使用 Wife 图库，另有歌牌人物，连接 zbpdata 原包可玩 48 位角色，也可以导入自备 ZIP，至少包含四个文件名如 `[作品]人物名.jpg` 的不同人物。
-- [原神抽卡](https://guohuiyuan.github.io/playpocket/#genshin) 沿用机器人插件的 173 项索引、两种十连模式与保底计数。只在本机模拟，无付费功能。网页连接素材后从 Genshin.zip 读取图片。小作文和骂人反击仅在网页版和本地版展示。
+- [原神抽卡](https://guohuiyuan.github.io/playpocket/#genshin) 按 [ZeroBot 的十连逻辑](https://github.com/FloatTech/ZeroBot-Plugin/blob/5e3115ddfe71bc5e8629f195f0a48f3539aee08d/plugin/genshin/ys.go) 依次排列五星角色、四星角色、五星武器、四星武器和三星武器。保留 173 张卡和 20 张配套原图，网页可保存 1920×1080 结果图。普通池首轮和此后每隔九轮十连保底五星，五星池不计轮数。只在本机模拟，图内奖励和分享为原图装饰，无付费功能。
+- 本机构建自动读取 `ZBPDATA_ZIP` 或下载目录里的 `zbpdata-main.zip`。没有原包时可在网页中导入。Pages 构建校验固定版本的 Genshin.zip，按需加载本站图层，移动分包使用相同的本地图片。小作文和骂人反击仅在网页版和本地版展示。
 - [表情组合](https://guohuiyuan.github.io/playpocket/#emojimix) 提供 20 个表情、210 个离线组合。网页展开更多表情并点击在线查找时，会用所选的两个码点向 Google 表情厨房查找原图，取不到时可以继续用离线组合。
 - [百人一首](https://guohuiyuan.github.io/playpocket/#hyaku) 有 100 张歌牌、读音、按编号浏览、随机与对下句。朗读依赖设备的日语语音。和歌和图像索引来自[クジラ Web API](https://api.aoikujira.com/index.php?hyakunin-data=&show=)，绘札来自 Wikimedia Commons。
 - [摸鱼日历](https://guohuiyuan.github.io/playpocket/#moyucalendar) 在本机生成日期、下班、发薪日、周末和节日倒计时。支持农历的浏览器会加上春节、端午和中秋。按双休和节日日期计算，不含调休。

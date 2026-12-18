@@ -1,6 +1,7 @@
 import { build } from "vite";
 import { readFile, writeFile, readdir, mkdir } from "node:fs/promises";
 import { zipSync } from "fflate";
+import { stageWishes } from "./wish-assets.mjs";
 const json = async (path) => JSON.parse(await readFile(path, "utf8"));
 const defaults = await json("public/plugins.json");
 await mkdir("dist", { recursive: true });
@@ -33,7 +34,10 @@ for (const channel of ["web", "bilibili", "douyin"]) {
           ],
   });
   await writeFile(outDir + "/LICENSE.txt", await readFile("LICENSE"));
-  if (channel === "web") continue;
+  if (channel === "web") {
+    await stageWishes(outDir);
+    continue;
+  }
   const overrides = await json("config/" + channel + ".json");
   const conf = {
     ...defaults,

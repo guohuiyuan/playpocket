@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { catalog } from "../src/core";
+import { existsSync, readFileSync } from "node:fs";
 
 const multiplayer = ["party", "dicejar", "coins", "roulette", "vote", "chess"];
 const hidden = [...multiplayer, "story", "rsc", "words", "jptingroom"];
@@ -27,6 +28,40 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(({ page }) => {
   expect(failures.get(page)).toEqual([]);
+});
+test("original ten-pull preview, selectable strips, export and saved mode", async ({
+  page,
+}) => {
+  test.skip(
+    !existsSync("dist/web/wishes/0.png"),
+    "Build without staged artwork",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/web/#genshin");
+  await expect(page.getByText(/卡池预览/)).toBeVisible();
+  await click(page, "原神十连");
+  const image = page.locator(".hand canvas");
+  const download = page.waitForEvent("download");
+  await click(page, "保存十连图");
+  const png = readFileSync(await (await download).path());
+  expect(png.readUInt32BE(16)).toBe(1920);
+  expect(png.readUInt32BE(20)).toBe(1080);
+  expect(png.length).toBeGreaterThan(250000);
+  await page.locator(".hand .tile").last().click();
+  await expect(page.locator(".tools")).toContainText("已有");
+  await expect(page.locator(".game")).toContainText("普通十连 1 次");
+  await expect(page.locator(".reply")).toContainText("五星");
+  await click(page, "五星卡池");
+  await click(page, "原神十连");
+  await expect(page.locator(".hand .star5")).toHaveCount(10);
+  const hand = await image.getAttribute("aria-label");
+  await page.reload();
+  await expect(page.locator(".game button.on")).toHaveText("五星卡池");
+  await expect(image).toHaveAttribute("aria-label", hand!);
+  await expect(page.locator(".game")).toContainText("普通十连 1 次");
+  await expect(page.locator(".tools")).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 320 });
+  expect(await image.evaluate((e) => e.clientWidth)).toBeLessThanOrEqual(320);
 });
 for (const channel of ["web", "bilibili", "douyin"]) {
   test(channel + " registry and every plugin on mobile", async ({ page }) => {
@@ -673,7 +708,12 @@ if (process.env.ZBPDATA_ZIP) {
     await images(30);
     await page.goto("/web/#genshin");
     await click(page, "原神十连");
-    await images(10);
+    await expect(
+      page.getByRole("button", { name: "保存十连图" }),
+    ).toBeVisible();
+    await expect(page.locator(".hand canvas")).toHaveAttribute("width", "1920");
+    await expect(page.locator(".hand .tile")).toHaveCount(10);
+    await expect(page.locator(".reply")).toContainText("五星");
     await page.goto("/web/#wife");
     await expect(page.locator(".game button.on")).toHaveText("原包角色");
     await expect(page.locator(".crop canvas")).toBeVisible();

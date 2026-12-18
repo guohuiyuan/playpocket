@@ -4,7 +4,7 @@ type Entries = Map<string, FileEntry>;
 export const library = shallowRef<Entries>(new Map());
 export const online = ref(false);
 export const connected = computed(() => online.value || library.value.size > 0);
-// Offline artwork is injected only into the Bilibili mobile build.
+// Locally staged assets are mapped by original archive path.
 export const offlineImages: Record<string, string> =
   (globalThis as typeof globalThis & { pocketImages?: Record<string, string> })
     .pocketImages ?? {};

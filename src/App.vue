@@ -37,7 +37,7 @@ import {
   type Item,
 } from "./core";
 import Pack from "./Pack.vue";
-import { mount, connected, connect } from "./material";
+import { mount, connected, connect, offlineImages } from "./material";
 import Art from "./Art.vue";
 import Wave from "./koharu/Wave.vue";
 import { modules } from "./registry";
@@ -301,6 +301,10 @@ onUnmounted(() => window.removeEventListener("hashchange", change));
           v-if="
             !restricted &&
             !connected &&
+            !(
+              current.id === 'genshin' &&
+              offlineImages['Genshin/Genshin.zip#Genshin/bg0.jpg']
+            ) &&
             [
               'pig',
               'genshin',

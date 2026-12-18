@@ -25,7 +25,7 @@ const poets = poems.map((p) => ({
   path: "./hyaku/" + p.no + ".jpg",
 }));
 const baked = Object.keys(offlineImages)
-  .filter((k) => k.startsWith("Genshin/"))
+  .filter((k) => /^Genshin\/(four|five)\//.test(k))
   .map((path) => ({
     path,
     name: path.split("/").pop()!.slice(0, -4).split("_").slice(1).join("_"),

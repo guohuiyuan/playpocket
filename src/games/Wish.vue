@@ -1,8 +1,16 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import { load, save } from "../core";
-import { pool, ten, picture } from "../wish";
-import { connected } from "../material";
+import {
+  pool,
+  poolPreview,
+  drawTen,
+  restoredHand,
+  wishReply,
+  picture,
+} from "../wish";
+import WishResult from "./WishResult.vue";
+import { connected, offlineImages } from "../material";
 import Original from "../Original.vue";
 const s = ref(
   load("wish", {
@@ -14,21 +22,24 @@ const s = ref(
 );
 const book = ref(false),
   filter = ref("全部"),
-  gold = ref(s.value.gold);
+  gold = computed(() => s.value.gold);
+const art = computed(
+  () => connected.value || !!offlineImages[picture("Genshin/bg0.jpg")],
+);
+const preview = computed(() => poolPreview(gold.value));
 const cards = computed(() =>
   book.value
     ? pool.filter(
         (c) => filter.value === "全部" || (filter.value === "角色") === c.role,
       )
-    : s.value.last.map((x) => pool.find((c) => c.path === x)!).filter(Boolean),
+    : restoredHand(s.value.last),
 );
+function switchPool(value: boolean) {
+  s.value.gold = value;
+  save("wish", s.value);
+}
 function draw() {
-  const hand = ten(s.value.round, gold.value);
-  if (!gold.value) s.value.round++;
-  s.value.gold = gold.value;
-  s.value.last = hand.map((c) => c.path);
-  for (const x of hand)
-    s.value.owned[x.path] = (s.value.owned[x.path] || 0) + 1;
+  drawTen(s.value);
   save("wish", s.value);
   book.value = false;
 }
@@ -39,8 +50,8 @@ function draw() {
     普通十连 {{ s.round }} 次
   </p>
   <div class="row">
-    <button :class="{ on: !gold }" @click="gold = false">普通卡池</button
-    ><button :class="{ on: gold }" @click="gold = true">五星卡池</button>
+    <button :class="{ on: !gold }" @click="switchPool(false)">普通卡池</button
+    ><button :class="{ on: gold }" @click="switchPool(true)">五星卡池</button>
   </div>
   <p class="hint">
     {{
@@ -50,7 +61,7 @@ function draw() {
           ? "下一次十连保底五星"
           : "再抽 " + (10 - (s.round % 9)) + " 次十连触发五星保底"
     }}
-    <template v-if="!connected"> · 连接素材可看原图</template>
+    <template v-if="!art"> · 连接素材可看原图</template>
   </p>
   <div class="row">
     <button class="btn" @click="draw">原神十连</button
@@ -65,7 +76,29 @@ function draw() {
       {{ t }}
     </button>
   </div>
-  <div class="hand" :class="{ illustrated: connected }" v-if="cards.length">
+  <WishResult
+    class="hand"
+    v-if="!book && art"
+    :cards="cards.length === 10 ? cards : preview"
+    :preview="cards.length !== 10"
+    :owned="s.owned"
+  />
+  <template v-if="!book && cards.length === 10">
+    <div class="reply" aria-live="polite">
+      <div
+        v-for="(line, i) of wishReply(cards)"
+        :key="i"
+        :class="{ gold: line.startsWith('★') }"
+      >
+        {{ line }}
+      </div>
+    </div>
+  </template>
+  <div
+    class="hand gallery"
+    :class="{ illustrated: art }"
+    v-if="cards.length && (book || !art)"
+  >
     <div
       v-for="(x, i) of cards"
       :key="i + x.path"
@@ -86,17 +119,33 @@ function draw() {
     <summary>卡池规则</summary>
     <p>
       沿用插件卡池。普通池每张三星 80.1%、四星 17%、五星
-      2.9%。首次和此后每隔九次普通十连保证至少一个五星。若没有四星且存在三星，将一个三星换为四星。五星池角色与武器各半。仅供娱乐。
+      2.9%。首次和此后每隔九次普通十连保证至少一个五星。若没有四星且存在三星，将一个三星换为四星。五星池角色与武器各半。图中奖励、分享和
+      UID 属于原版插图，仅供模拟。
     </p>
   </details>
 </template>
 <style scoped>
-.hand {
+.reply {
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.reply .gold {
+  color: #aa6507;
+  font-weight: bold;
+  margin-top: 3px;
+}
+:global(.dark) .reply .gold {
+  color: #ffd28c;
+}
+
+.gallery {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
-.hand div {
+.gallery div {
   display: flex;
   align-items: center;
   flex-direction: column;
@@ -106,16 +155,16 @@ function draw() {
   color: #312946;
   overflow-wrap: anywhere;
 }
-.hand span {
+.gallery span {
   font-size: 34px;
 }
-.hand small {
+.gallery small {
   font-size: 11px;
 }
-.hand b {
+.gallery b {
   font-size: 14px;
 }
-.hand :deep(img) {
+.gallery :deep(img) {
   height: clamp(144px, 38vw, 242px);
   width: min(100%, 96px);
   object-fit: cover;
@@ -140,30 +189,30 @@ summary {
   cursor: pointer;
 }
 @media (max-width: 540px) {
-  .hand {
+  .gallery {
     gap: 4px;
   }
-  .hand :deep(img) {
+  .gallery :deep(img) {
     height: 158px;
   }
-  .hand b {
+  .gallery b {
     font-size: 12px;
     line-height: 1.45;
     display: grid;
     place-items: center;
     min-height: 3em;
   }
-  .hand small {
+  .gallery small {
     font-size: 9px;
   }
-  .hand div {
+  .gallery div {
     justify-content: flex-start;
     padding: 5px 1px;
   }
-  .hand.illustrated .missing span {
+  .gallery.illustrated .missing span {
     font-size: 24px;
   }
-  .hand.illustrated .missing {
+  .gallery.illustrated .missing {
     justify-content: center;
     min-height: 95px;
   }

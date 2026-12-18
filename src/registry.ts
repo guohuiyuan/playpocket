@@ -8,6 +8,7 @@ export const modules =
         "!./games/Curse.vue",
         "!./games/DailyWife.vue",
         "!./games/Wish.vue",
+        "!./games/WishResult.vue",
         "!./games/Pig.vue",
         "!./games/Posts.vue",
         "!./games/Cards.vue",

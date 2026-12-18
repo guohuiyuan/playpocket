@@ -15,7 +15,7 @@ watch(
       active = false;
       if (resource) URL.revokeObjectURL(resource);
     });
-    if (offlineImages[path]) {
+    if (offlineImages[path] && !map.has(path.split("#")[0])) {
       url.value = offlineImages[path];
       return;
     }

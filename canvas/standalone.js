@@ -2,7 +2,18 @@ import { portraitLevel, sizes } from "../src/portrait";
 import { drawFortune, inkPath, paintInk } from "../src/fortune";
 import { wives, another, dailyIndex } from "../src/wives";
 import { dateKey, shuffle, pick } from "../src/core";
-import { pool, ten } from "../src/wish";
+import {
+  pool,
+  poolPreview,
+  drawTen,
+  restoredHand,
+  paintWish,
+  wishReply,
+  stripStart,
+  stripWidth,
+  wishWidth,
+  wishHeight,
+} from "../src/wish";
 import { pack } from "pocket:config";
 
 export function game(u) {
@@ -332,7 +343,10 @@ export function game(u) {
     note("仅供娱乐");
   } else if (id === "genshin") {
     const state = (saved.wish ??= { round: 0, owned: {}, last: [] });
-    s.gold ??= false;
+    function selectPool(gold) {
+      state.gold = gold;
+      save();
+    }
     s.page ??= 0;
     note(
       "免费模拟  ·  已收集 " +
@@ -344,18 +358,14 @@ export function game(u) {
         " 次",
     );
     grid([
-      ["普通卡池", () => (s.gold = false), !s.gold ? 2 : 0],
-      ["五星卡池", () => (s.gold = true), s.gold ? 2 : 0],
+      ["普通卡池", () => selectPool(false), !state.gold ? 2 : 0],
+      ["五星卡池", () => selectPool(true), state.gold ? 2 : 0],
     ]);
     grid([
       [
         "十连抽取",
         () => {
-          const hand = ten(state.round, s.gold);
-          if (!s.gold) state.round++;
-          for (const card of hand)
-            state.owned[card.path] = (state.owned[card.path] || 0) + 1;
-          state.last = hand.map((x) => x.path);
+          drawTen(state);
           s.book = false;
           s.index = 0;
           save();
@@ -387,18 +397,82 @@ export function game(u) {
       );
     const all = s.book
       ? pool.filter((c) => !s.filter || c.role === (s.filter === 1))
-      : state.last.map((k) => pool.find((c) => c.path === k)).filter(Boolean);
+      : restoredHand(state.last);
     const cards = all.slice(
       s.book ? s.page * 10 : 0,
       s.book ? s.page * 10 + 10 : 10,
     );
-    if (!cards.length) {
-      line("点击十连，收集第一组卡片", 18, pink, true);
-      photo(pickOnce(), size);
+    if (!s.book) {
+      const preview = cards.length !== 10;
+      const hand = preview ? poolPreview(!!state.gold) : cards;
+      const left = 8,
+        width = 344,
+        ratio = width / wishWidth,
+        y = u.y;
+      if (
+        !paintWish(
+          u.ctx,
+          hand,
+          (path) => {
+            const image = u.loadImage(media[path]);
+            return image.width && image.height ? image : undefined;
+          },
+          left,
+          y,
+          width,
+        )
+      ) {
+        box(left, y, width, wishHeight * ratio, "#302d44");
+        text(
+          "正在合成十连图…",
+          180,
+          y + (wishHeight * ratio) / 2,
+          14,
+          "#ffffff",
+        );
+      }
+      u.y += wishHeight * ratio + 6;
+      if (preview) {
+        line("卡池预览 · 点击十连开始收集", 15, pink, true);
+        note(
+          state.gold
+            ? "全部五星，不占普通池次数"
+            : state.round % 9 === 0
+              ? "下一次十连保底五星"
+              : "再抽 " + (10 - (state.round % 9)) + " 次十连触发五星保底",
+        );
+      } else {
+        for (let i = 0; i < 10; i++) {
+          area(
+            left + (stripStart + i * stripWidth) * ratio,
+            y,
+            stripWidth * ratio,
+            wishHeight * ratio,
+            () => {
+              s.index = i;
+            },
+            cards[i].name,
+          );
+        }
+        const card = cards[s.index || 0];
+        note(
+          "第 " +
+            ((s.index || 0) + 1) +
+            " 张 · " +
+            card.name +
+            " · " +
+            card.stars +
+            " 星 · 已有 " +
+            state.owned[card.path] +
+            " 张",
+        );
+        for (const word of wishReply(cards)) {
+          const title = word.startsWith("★");
+          line(word, title ? 16 : 14, title ? "#a36116" : "#403349", title);
+        }
+      }
+      note("图中的分享和奖励为原版装饰，仅供模拟");
       return;
-    }
-    function pickOnce() {
-      return (s.preview ??= pick(pool.filter((x) => x.role)).path);
     }
     const tall = compact
       ? Math.max(54, Math.min(95, (h - 224) / 2))

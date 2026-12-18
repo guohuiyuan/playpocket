@@ -108,7 +108,8 @@ Copyright respective authors and contributors. See LICENSE.txt and zbp/LICENSE.t
 The PlayPocket authors adapted the rules for local play, extracted subsets of
 the data tables and reformatted them as JSON and gzip on 2026-12-17.
 Conversion script and mapping at https://github.com/guohuiyuan/playpocket
-The original zbpdata ZIP and its game illustrations are not bundled.
+The full zbpdata ZIP is not bundled. The Genshin ten-pull uses the original
+images from Genshin/Genshin.zip. Game artwork belongs to its respective owners.
 Third-party rights remain with their respective owners.
 
 === @zip.js/zip.js ===

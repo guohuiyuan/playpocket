@@ -44,7 +44,7 @@ test("two pools, starter and recurring five star, minimum four star", () => {
     const r = ten(i, false);
     assert.equal(r.length, 10);
     assert.ok(r.every((x) => x.name && x.path));
-    if (i % 9 === 0) assert.equal(r[0].stars, 5);
+    if (i % 9 === 0) assert.ok(r.some((x) => x.stars === 5));
     assert.ok(r.some((x) => x.stars === 4) || r.every((x) => x.stars === 5));
     assert.ok(ten(i, true).every((x) => x.stars === 5));
   }

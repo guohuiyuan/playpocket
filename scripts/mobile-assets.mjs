@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { BlobReader, ZipReader, Uint8ArrayWriter } from "@zip.js/zip.js";
 import sharp from "sharp";
+import { stageWishes } from "./wish-assets.mjs";
 const zip =
   process.env.ZBPDATA_ZIP || join(homedir(), "Downloads/zbpdata-main.zip");
 const root = "dist/mobile-media";
@@ -112,8 +113,6 @@ async function pack(id, jobs, quality = 79, max = 760) {
   const result = Object.fromEntries(jobs.map((j) => [j.key, map[j.key]]));
   await writeFile(dir + "/map.json", JSON.stringify(result));
 }
-const rawWish = await archive(new Blob([await z.read("Genshin/Genshin.zip")]));
-const wishes = await json("wish");
 const items = (await json("fish")).物品;
 const fish = new Set(
   items.map(
@@ -139,10 +138,7 @@ const wife = (await json("wives")).map((name) => ({
   source: gallery,
 }));
 await pack("wife", wife, 84, 960);
-await pack(
-  "genshin",
-  wishes.map((key) => ({ key, source: rawWish, png: true, size: 860 })),
-);
+await stageWishes(root + "/genshin", await z.read("Genshin/Genshin.zip"));
 await pack(
   "tarot",
   (await json("tarot")).flatMap((a) =>

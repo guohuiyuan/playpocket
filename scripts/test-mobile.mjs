@@ -84,14 +84,18 @@ try {
           window.drawnWidth = image.naturalWidth || image.width;
         if (this.canvas.id === "game" && image.src?.includes("/fortune/"))
           window.ink = { file: image.src.split("/").pop(), args };
+        if (this.canvas.id === "game" && image.src?.includes("/media/"))
+          window.draws.push([image.naturalWidth, image.naturalHeight, ...args]);
         return draw.call(this, image, ...args);
       };
       const fill = ctx.fillText,
         rect = ctx.fillRect;
       window.labels = [];
+      window.draws = [];
       ctx.fillRect = function (...a) {
         if (this.canvas.id === "game" && a[2] === 360) {
           window.labels = [];
+          window.draws = [];
           window.ink = null;
         }
         return rect.apply(this, a);
@@ -468,7 +472,23 @@ try {
         await click("下一张");
         await has("2 / 3");
       } else {
+        const checkWish = async () => {
+          await page.waitForFunction(() => window.draws.length === 42);
+          const draws = await page.evaluate(() => window.draws);
+          assert.deepEqual(draws[0].slice(0, 2), [1920, 1080]);
+          assert.deepEqual(draws.at(-1).slice(0, 2), [650, 135]);
+          for (const row of draws.slice(1, -1))
+            assert.deepEqual(row.slice(0, 2), [146, 1080]);
+        };
+        await checkWish();
         await click("十连抽取");
+        await has("普通十连 1 次");
+        await has("恭喜你抽到了");
+        await checkWish();
+        await shot("ten");
+        await click("五星卡池");
+        await click("十连抽取");
+        await checkWish();
         await has("普通十连 1 次");
         await click("查看图鉴");
         await click("下一页");
