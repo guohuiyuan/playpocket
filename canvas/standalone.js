@@ -357,32 +357,35 @@ export function game(u) {
         state.round +
         " 次",
     );
-    grid([
-      ["普通卡池", () => selectPool(false), !state.gold ? 2 : 0],
-      ["五星卡池", () => selectPool(true), state.gold ? 2 : 0],
-    ]);
-    grid([
+    grid(
       [
-        "十连抽取",
-        () => {
-          drawTen(state);
-          s.book = false;
-          s.index = 0;
-          save();
-          up();
-        },
-        1,
+        ["普通卡池", () => selectPool(false), !state.gold ? 2 : 0],
+        ["五星卡池", () => selectPool(true), state.gold ? 2 : 0],
+        [
+          "十连抽取",
+          () => {
+            drawTen(state);
+            s.book = false;
+            s.index = 0;
+            save();
+            up();
+          },
+          1,
+        ],
+        [
+          s.book ? "查看结果" : "查看图鉴",
+          () => {
+            s.book = !s.book;
+            s.page = 0;
+            s.index = 0;
+            up();
+          },
+          4,
+        ],
       ],
-      [
-        s.book ? "查看结果" : "查看图鉴",
-        () => {
-          s.book = !s.book;
-          s.page = 0;
-          s.index = 0;
-        },
-        4,
-      ],
-    ]);
+      compact ? 4 : 2,
+      compact ? 36 : 41,
+    );
     if (s.book)
       grid(
         ["全部", "角色", "武器"].map((v, i) => [

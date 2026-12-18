@@ -486,6 +486,17 @@ try {
         await has("恭喜你抽到了");
         await checkWish();
         await shot("ten");
+        await page.setViewportSize({ width: 375, height: 375 });
+        await wait();
+        await checkWish();
+        const bg = await page.evaluate(() => window.draws[0]);
+        assert(bg[3] + bg[5] <= 354, "ten-pull must fit on a half screen");
+        await page.touchscreen.tap(187, 220);
+        await wait();
+        await has("第 5 张");
+        await shot("ten-half");
+        await page.setViewportSize({ width: 390, height: 750 });
+        await wait();
         await click("五星卡池");
         await click("十连抽取");
         await checkWish();
